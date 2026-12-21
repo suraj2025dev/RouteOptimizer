@@ -371,6 +371,7 @@ public sealed class SyncService(IAppDb db, IClock clock)
         "routeId", "stopTypeId", "sequence", "address", "lat", "lng", "locationStatus", "recipientName", "phone", "notes",
         "accessCode", "referenceNumber", "orderPin", "dwellSeconds", "timeWindows", "packageLongitudinal", "packageSide",
         "packageLevel", "packageSize", "packageCount", "status", "legSeconds", "legMeters", "legFrom", "zoneId", "voiceClipId",
+        "completedAt", "completedLat", "completedLng", "failureReason", "podNotes", "podSignedBy", "podPhotos", "podSignature",
     ];
 
     private async Task<SyncEntity> ApplyStopAsync(Guid userId, MutationDto m, DateTimeOffset now, CancellationToken ct)
@@ -445,6 +446,14 @@ public sealed class SyncService(IAppDb db, IClock clock)
                 case "legFrom": { var x = F.NullableStr(v, k, 40); setters.Add(s => s.LegFrom = x); break; }
                 case "zoneId": { var x = F.NullableId(v, k); setters.Add(s => s.ZoneId = x); break; }
                 case "voiceClipId": { var x = F.NullableId(v, k); setters.Add(s => s.VoiceClipId = x); break; }
+                case "completedAt": { var x = F.Timestamp(v, k); setters.Add(s => s.CompletedAt = x); break; }
+                case "completedLat": { var x = F.Coord(v, k, 90); setters.Add(s => s.CompletedLat = x); break; }
+                case "completedLng": { var x = F.Coord(v, k, 180); setters.Add(s => s.CompletedLng = x); break; }
+                case "failureReason": { var x = F.OneOf(v, k, FailureReasons.All); setters.Add(s => s.FailureReason = x); break; }
+                case "podNotes": { var x = F.Str(v, k, 2000); setters.Add(s => s.PodNotes = x); break; }
+                case "podSignedBy": { var x = F.Str(v, k, 80); setters.Add(s => s.PodSignedBy = x); break; }
+                case "podPhotos": { var x = F.IdList(v, k, 5); setters.Add(s => s.PodPhotos = x); break; }
+                case "podSignature": { var x = F.NullableId(v, k); setters.Add(s => s.PodSignature = x); break; }
             }
         }
 

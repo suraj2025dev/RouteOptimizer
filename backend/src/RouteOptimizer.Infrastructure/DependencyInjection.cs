@@ -8,6 +8,7 @@ using RouteOptimizer.Application.Auth;
 using RouteOptimizer.Application.Common;
 using RouteOptimizer.Application.Geocoding;
 using RouteOptimizer.Application.Optimization;
+using RouteOptimizer.Application.Navigation;
 using RouteOptimizer.Application.Sync;
 using RouteOptimizer.Infrastructure.Auth;
 using RouteOptimizer.Infrastructure.Email;
@@ -45,12 +46,16 @@ public static class DependencyInjection
         services.Configure<ValhallaOptions>(config.GetSection("Routing:Valhalla"));
         services.AddHttpClient<ITravelMatrixProvider, ValhallaMatrixProvider>();
         services.AddScoped<IRouteSolver, OrToolsRouteSolver>();
+        services.AddHttpClient<IDirectionsProvider, ValhallaDirectionsProvider>();
 
         services.Configure<TranscriptionOptions>(config.GetSection("Voice:Transcription"));
         services.Configure<VoiceStorageOptions>(config.GetSection("Voice"));
         services.AddHttpClient<ITranscriber, OpenAiCompatibleTranscriber>(c => c.Timeout = Timeout.InfiniteTimeSpan);
         services.AddSingleton<IVoiceStorage, FileVoiceStorage>();
         services.AddScoped<VoiceService>();
+        services.Configure<PodStorageOptions>(config.GetSection("Pod"));
+        services.AddSingleton<RouteOptimizer.Application.Delivery.IPodStorage, FilePodStorage>();
+        services.AddScoped<RouteOptimizer.Application.Delivery.PodService>();
 
         services.AddScoped<AuthService>();
         services.AddScoped<SyncService>();

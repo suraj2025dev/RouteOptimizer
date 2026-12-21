@@ -89,6 +89,32 @@ class Stops extends Table with SyncColumns {
   TextColumn get zoneId => text().nullable()();
   /// The voice clip this stop was dictated in (schema 3).
   TextColumn get voiceClipId => text().nullable()();
+  // Proof of delivery (schema 4). completedAt is an ISO-8601 UTC timestamp.
+  TextColumn get completedAt => text().nullable()();
+  RealColumn get completedLat => real().nullable()();
+  RealColumn get completedLng => real().nullable()();
+  TextColumn get failureReason => text().withDefault(const Constant(''))();
+  TextColumn get podNotes => text().withDefault(const Constant(''))();
+  TextColumn get podSignedBy => text().withDefault(const Constant(''))();
+  /// JSON list of photo file ids.
+  TextColumn get podPhotos => text().withDefault(const Constant('[]'))();
+  TextColumn get podSignature => text().nullable()();
+}
+
+/// Proof photos and signatures waiting to be uploaded, or kept for viewing on this phone (schema 4). Not synced:
+/// the stop lists the file ids, and other phones fetch the images from the server.
+@DataClassName('PodFileRow')
+class PodFiles extends Table {
+  TextColumn get id => text()();
+  TextColumn get stopId => text()();
+  /// photo or signature.
+  TextColumn get kind => text()();
+  TextColumn get localPath => text()();
+  BoolColumn get uploaded => boolean().withDefault(const Constant(false))();
+  DateTimeColumn get createdAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {id};
 }
 
 @DataClassName('ImportTemplateRow')
@@ -153,12 +179,12 @@ class Kv extends Table {
   Set<Column> get primaryKey => {key};
 }
 
-@DriftDatabase(tables: [StopTypes, Routes, Stops, ImportTemplates, VoiceClips, Outbox, Rejections, Kv])
+@DriftDatabase(tables: [StopTypes, Routes, Stops, ImportTemplates, VoiceClips, PodFiles, Outbox, Rejections, Kv])
 class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? driftDatabase(name: 'route_optimizer'));
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -182,6 +208,13 @@ class AppDatabase extends _$AppDatabase {
           if (from < 3) {
             await m.addColumn(stops, stops.voiceClipId);
             await m.createTable(voiceClips);
+          }
+          if (from < 4) {
+            for (final c in [stops.completedAt, stops.completedLat, stops.completedLng, stops.failureReason, stops.podNotes, stops.podSignedBy,
+              stops.podPhotos, stops.podSignature]) {
+              await m.addColumn(stops, c);
+            }
+            await m.createTable(podFiles);
           }
         },
       );

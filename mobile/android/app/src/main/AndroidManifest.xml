@@ -10,6 +10,12 @@
         <!-- Call and text buttons on a stop. -->
         <intent><action android:name="android.intent.action.DIAL" /><data android:scheme="tel" /></intent>
         <intent><action android:name="android.intent.action.SENDTO" /><data android:scheme="sms" /></intent>
+        <!-- Hand-off to Google Maps, Waze and HERE WeGo. -->
+        <intent><action android:name="android.intent.action.VIEW" /><data android:scheme="google.navigation" /></intent>
+        <intent><action android:name="android.intent.action.VIEW" /><data android:scheme="here.directions" /></intent>
+        <intent><action android:name="android.intent.action.VIEW" /><data android:scheme="https" /></intent>
+        <!-- Text-to-speech for spoken directions. -->
+        <intent><action android:name="android.intent.action.TTS_SERVICE" /></intent>
     </queries>
     <application
         android:label="Route Optimizer"

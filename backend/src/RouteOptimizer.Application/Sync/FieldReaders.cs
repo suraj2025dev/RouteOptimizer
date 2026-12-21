@@ -115,6 +115,14 @@ internal static partial class FieldReaders
     public static bool Bool(JsonElement v, string field) =>
         v.ValueKind switch { JsonValueKind.True => true, JsonValueKind.False => false, _ => throw Bad(field, "must be true or false") };
 
+    public static List<Guid> IdList(JsonElement v, string field, int max)
+    {
+        if (v.ValueKind != JsonValueKind.Array) throw new FieldError("invalid_field", $"{field} must be a list.");
+        var list = v.EnumerateArray().Select(x => Id(x, field)).Distinct().ToList();
+        if (list.Count > max) throw new FieldError("invalid_field", $"{field} can have at most {max} items.");
+        return list;
+    }
+
     public static DateTimeOffset? Timestamp(JsonElement v, string field)
     {
         if (v.ValueKind == JsonValueKind.Null) return null;

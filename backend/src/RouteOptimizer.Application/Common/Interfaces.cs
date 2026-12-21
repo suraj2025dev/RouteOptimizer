@@ -13,6 +13,7 @@ public interface IAppDb
     DbSet<Stop> Stops { get; }
     DbSet<ImportTemplate> ImportTemplates { get; }
     DbSet<VoiceClip> VoiceClips { get; }
+    DbSet<PodFile> PodFiles { get; }
     DbSet<AppliedMutation> AppliedMutations { get; }
 
     Task<int> SaveChangesAsync(CancellationToken ct = default);

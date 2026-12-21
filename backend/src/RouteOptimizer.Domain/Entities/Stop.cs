@@ -44,6 +44,16 @@ public class Stop : SyncEntity
     public Guid? ZoneId { get; set; }
     /// <summary>The dictation this stop came from, so the driver can replay it.</summary>
     public Guid? VoiceClipId { get; set; }
+
+    // Proof of delivery: when and where the stop was completed, why it failed, photos and signature (file ids).
+    public DateTimeOffset? CompletedAt { get; set; }
+    public double? CompletedLat { get; set; }
+    public double? CompletedLng { get; set; }
+    public string FailureReason { get; set; } = "";
+    public string PodNotes { get; set; } = "";
+    public string PodSignedBy { get; set; } = "";
+    public List<Guid> PodPhotos { get; set; } = [];
+    public Guid? PodSignature { get; set; }
 }
 
 public static class LocationStatuses
@@ -60,6 +70,11 @@ public static class StopStatuses
     public const string Delivered = "delivered";
     public const string Failed = "failed";
     public static readonly string[] All = [Pending, Delivered, Failed];
+}
+
+public static class FailureReasons
+{
+    public static readonly string[] All = ["", "not_home", "wrong_address", "business_closed", "refused", "no_access", "damaged", "other"];
 }
 
 public static class PackageSlots

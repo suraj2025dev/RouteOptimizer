@@ -40,7 +40,8 @@ def upload(path, fields, filename, content, token):
     req.add_header("content-type", f"multipart/form-data; boundary={boundary}")
     req.add_header("authorization", "Bearer " + token)
     try:
-        with opener.open(req, timeout=60) as r: return r.status, json.loads(r.read())
+        with opener.open(req, timeout=60) as r:
+            raw = r.read(); return r.status, (json.loads(raw) if raw else None)
     except urllib.error.HTTPError as e:
         raw = e.read()
         try: return e.code, json.loads(raw)
@@ -180,6 +181,25 @@ s, b = call("GET", "/v1/sync/pull?since=0", token=tok)
 vc = [x for x in b["voiceClips"] if x["id"] == clip]
 check("pull returns recordings", vc and vc[0]["hasAudio"] and vc[0]["stopsCreated"] and vc[0]["status"] != "pending" and vc[0]["durationMs"] == 4200, vc)
 check("pull returns the stop's recording link", any(x["id"] == vs and x["voiceClipId"] == clip for x in b["stops"]), "")
+
+# Milestone 3: directions, proof of delivery.
+s, b = call("POST", "/v1/directions", {"countryCode": "AU", "from": {"lat": -33.9, "lng": 151.2}, "to": {"lat": -33.89, "lng": 151.21}}, tok)
+check("directions answer (route, or 503 if Valhalla is not running)", (s == 200 and len(b["maneuvers"]) > 0) or (s == 503 and b["error"] == "directions_unavailable"), b)
+photo, sig = mid(), mid()
+s, b = upload(f"/v1/pod/{photo}", {"stopId": vs, "kind": "photo"}, "p.jpg", b"\xff\xd8\xff fake jpeg", tok); check("proof photo upload", s == 204, b)
+s, b = upload(f"/v1/pod/{photo}", {"stopId": vs, "kind": "photo"}, "p.jpg", b"\xff\xd8\xff fake jpeg", tok); check("proof photo retry is accepted", s == 204, b)
+s, b = upload(f"/v1/pod/{sig}", {"stopId": vs, "kind": "signature"}, "s.png", b"\x89PNG fake", tok); check("signature upload", s == 204, b)
+s, b = upload(f"/v1/pod/{mid()}", {"stopId": vs, "kind": "photo"}, "p.jpg", b"x", other); check("another account cannot attach to this stop", s == 404, b)
+s, got = get_bytes(f"/v1/pod/{photo}", tok); check("proof photo download", s == 200 and got.startswith(b"\xff\xd8"), s)
+s, got = get_bytes(f"/v1/pod/{photo}", other); check("another account cannot see the photo", s == 404, s)
+s, b = call("POST", "/v1/sync/push", {"mutations": [
+    {"id": mid(), "entity": "stop", "op": "upsert", "entityId": vs, "fields": {"status": "delivered", "completedAt": "2026-12-24T03:15:00Z", "completedLat": -33.9, "completedLng": 151.2, "podPhotos": [photo], "podSignature": sig, "podSignedBy": "Jane", "podNotes": "Left with neighbour"}},
+    {"id": mid(), "entity": "stop", "op": "upsert", "entityId": vs, "fields": {"failureReason": "lost_in_space"}},
+]}, tok)
+check("delivered with proof syncs; unknown failure reason refused", s == 200 and [x["status"] for x in b["results"]] == ["applied", "rejected"], b)
+s, b = call("GET", "/v1/sync/pull?since=0", token=tok)
+x = next((x for x in b["stops"] if x["id"] == vs), {})
+check("pull returns the proof", x.get("status") == "delivered" and x.get("podPhotos") == [photo] and x.get("podSignature") == sig and x.get("podSignedBy") == "Jane", x)
 
 s, b = call("POST", "/v1/auth/logout", {"refreshToken": new_refresh}); check("logout", s == 204, b)
 

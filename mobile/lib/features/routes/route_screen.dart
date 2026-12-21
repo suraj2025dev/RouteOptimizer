@@ -13,6 +13,7 @@ import '../stops/add_stop_screen.dart';
 import '../stops/package_finder.dart';
 import 'plan_sheet.dart';
 import 'planning.dart';
+import '../drive/drive_screen.dart';
 import 'route_tools.dart';
 import 'routes_screen.dart';
 
@@ -36,6 +37,11 @@ class RouteScreen extends ConsumerWidget {
         appBar: AppBar(
           title: Text(route?.name ?? 'Route'),
           actions: [
+            IconButton(
+              icon: const Icon(Icons.navigation_outlined),
+              tooltip: 'Start driving',
+              onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => DriveScreen(routeId: routeId))),
+            ),
             IconButton(
               icon: const Icon(Icons.inventory_2_outlined),
               tooltip: 'Find a package',

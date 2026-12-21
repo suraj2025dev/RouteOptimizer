@@ -82,6 +82,7 @@ app.UseExceptionHandler(new ExceptionHandlerOptions
     {
         AppError a => (a.Status, a.Code, a.Message),
         GeocodeUnavailableException g => (503, "geocode_unavailable", g.Message),
+        RouteOptimizer.Application.Navigation.DirectionsUnavailableException d => (503, "directions_unavailable", d.Message),
         BadHttpRequestException b => (400, "bad_request", "The request could not be read."),
         _ => (500, "server_error", "Something went wrong on the server."),
     };
@@ -101,6 +102,8 @@ app.MapMaps();
 app.MapOptimize();
 app.MapImport();
 app.MapVoice();
+app.MapNavigation();
+app.MapPod();
 
 app.Run();
 

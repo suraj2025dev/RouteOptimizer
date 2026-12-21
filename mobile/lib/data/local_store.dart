@@ -25,6 +25,7 @@ const syncedFields = <String, List<String>>{
     'routeId', 'stopTypeId', 'sequence', 'address', 'lat', 'lng', 'locationStatus', 'recipientName', 'phone', 'notes', 'accessCode',
     'referenceNumber', 'orderPin', 'dwellSeconds', 'timeWindows', 'packageLongitudinal', 'packageSide', 'packageLevel', 'packageSize',
     'packageCount', 'status', 'legSeconds', 'legMeters', 'legFrom', 'zoneId', 'voiceClipId',
+    'completedAt', 'completedLat', 'completedLng', 'failureReason', 'podNotes', 'podSignedBy', 'podPhotos', 'podSignature',
   ],
   Entities.importTemplate: ['name', 'signature', 'mapping', 'headerRow'],
   Entities.voiceClip: ['routeId', 'durationMs', 'status', 'transcript', 'stopsCreated'],

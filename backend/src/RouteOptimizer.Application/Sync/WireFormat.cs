@@ -73,6 +73,9 @@ public static class WireFormat
         d["timeWindows"] = s.TimeWindows; d["packageLongitudinal"] = s.PackageLongitudinal; d["packageSide"] = s.PackageSide;
         d["packageLevel"] = s.PackageLevel; d["packageSize"] = s.PackageSize; d["packageCount"] = s.PackageCount; d["status"] = s.Status;
         d["legSeconds"] = s.LegSeconds; d["legMeters"] = s.LegMeters; d["legFrom"] = s.LegFrom; d["zoneId"] = s.ZoneId; d["voiceClipId"] = s.VoiceClipId;
+        d["completedAt"] = s.CompletedAt; d["completedLat"] = s.CompletedLat; d["completedLng"] = s.CompletedLng;
+        d["failureReason"] = s.FailureReason; d["podNotes"] = s.PodNotes; d["podSignedBy"] = s.PodSignedBy;
+        d["podPhotos"] = s.PodPhotos; d["podSignature"] = s.PodSignature;
         return d;
     }
 }

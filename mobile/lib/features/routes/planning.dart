@@ -46,12 +46,14 @@ class Planner {
     }
   }
 
-  Future<OptimizeOutcome> optimize(RouteRow route, List<StopRow> stops) async {
+  /// With [fromHere], plans the remaining stops from the phone's position now (mid-shift re-optimise), whatever the
+  /// route's start setting.
+  Future<OptimizeOutcome> optimize(RouteRow route, List<StopRow> stops, {bool fromHere = false}) async {
     final country = ref.read(sessionProvider)?.countryCode ?? 'NP';
     final pending = stops.where((s) => s.status == 'pending').toList();
     final located = pending.where((s) => s.hasLocation).toList();
     if (located.isEmpty) throw StateError('No stops with a location to plan.');
-    final start = await startPoint(route) ?? (lat: AppConfig.countryCentre[country]!.lat, lng: AppConfig.countryCentre[country]!.lng);
+    final start = await startPoint(fromHere ? route.copyWith(startMode: 'gps') : route) ?? (lat: AppConfig.countryCentre[country]!.lat, lng: AppConfig.countryCentre[country]!.lng);
     final body = {
       'countryCode': country,
       'start': {'lat': start.lat, 'lng': start.lng},

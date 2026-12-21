@@ -2511,6 +2511,98 @@ class $StopsTable extends Stops with TableInfo<$StopsTable, StopRow> {
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _completedAtMeta = const VerificationMeta(
+    'completedAt',
+  );
+  @override
+  late final GeneratedColumn<String> completedAt = GeneratedColumn<String>(
+    'completed_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _completedLatMeta = const VerificationMeta(
+    'completedLat',
+  );
+  @override
+  late final GeneratedColumn<double> completedLat = GeneratedColumn<double>(
+    'completed_lat',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _completedLngMeta = const VerificationMeta(
+    'completedLng',
+  );
+  @override
+  late final GeneratedColumn<double> completedLng = GeneratedColumn<double>(
+    'completed_lng',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _failureReasonMeta = const VerificationMeta(
+    'failureReason',
+  );
+  @override
+  late final GeneratedColumn<String> failureReason = GeneratedColumn<String>(
+    'failure_reason',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _podNotesMeta = const VerificationMeta(
+    'podNotes',
+  );
+  @override
+  late final GeneratedColumn<String> podNotes = GeneratedColumn<String>(
+    'pod_notes',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _podSignedByMeta = const VerificationMeta(
+    'podSignedBy',
+  );
+  @override
+  late final GeneratedColumn<String> podSignedBy = GeneratedColumn<String>(
+    'pod_signed_by',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _podPhotosMeta = const VerificationMeta(
+    'podPhotos',
+  );
+  @override
+  late final GeneratedColumn<String> podPhotos = GeneratedColumn<String>(
+    'pod_photos',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('[]'),
+  );
+  static const VerificationMeta _podSignatureMeta = const VerificationMeta(
+    'podSignature',
+  );
+  @override
+  late final GeneratedColumn<String> podSignature = GeneratedColumn<String>(
+    'pod_signature',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -2543,6 +2635,14 @@ class $StopsTable extends Stops with TableInfo<$StopsTable, StopRow> {
     legFrom,
     zoneId,
     voiceClipId,
+    completedAt,
+    completedLat,
+    completedLng,
+    failureReason,
+    podNotes,
+    podSignedBy,
+    podPhotos,
+    podSignature,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -2777,6 +2877,72 @@ class $StopsTable extends Stops with TableInfo<$StopsTable, StopRow> {
         ),
       );
     }
+    if (data.containsKey('completed_at')) {
+      context.handle(
+        _completedAtMeta,
+        completedAt.isAcceptableOrUnknown(
+          data['completed_at']!,
+          _completedAtMeta,
+        ),
+      );
+    }
+    if (data.containsKey('completed_lat')) {
+      context.handle(
+        _completedLatMeta,
+        completedLat.isAcceptableOrUnknown(
+          data['completed_lat']!,
+          _completedLatMeta,
+        ),
+      );
+    }
+    if (data.containsKey('completed_lng')) {
+      context.handle(
+        _completedLngMeta,
+        completedLng.isAcceptableOrUnknown(
+          data['completed_lng']!,
+          _completedLngMeta,
+        ),
+      );
+    }
+    if (data.containsKey('failure_reason')) {
+      context.handle(
+        _failureReasonMeta,
+        failureReason.isAcceptableOrUnknown(
+          data['failure_reason']!,
+          _failureReasonMeta,
+        ),
+      );
+    }
+    if (data.containsKey('pod_notes')) {
+      context.handle(
+        _podNotesMeta,
+        podNotes.isAcceptableOrUnknown(data['pod_notes']!, _podNotesMeta),
+      );
+    }
+    if (data.containsKey('pod_signed_by')) {
+      context.handle(
+        _podSignedByMeta,
+        podSignedBy.isAcceptableOrUnknown(
+          data['pod_signed_by']!,
+          _podSignedByMeta,
+        ),
+      );
+    }
+    if (data.containsKey('pod_photos')) {
+      context.handle(
+        _podPhotosMeta,
+        podPhotos.isAcceptableOrUnknown(data['pod_photos']!, _podPhotosMeta),
+      );
+    }
+    if (data.containsKey('pod_signature')) {
+      context.handle(
+        _podSignatureMeta,
+        podSignature.isAcceptableOrUnknown(
+          data['pod_signature']!,
+          _podSignatureMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -2906,6 +3072,38 @@ class $StopsTable extends Stops with TableInfo<$StopsTable, StopRow> {
         DriftSqlType.string,
         data['${effectivePrefix}voice_clip_id'],
       ),
+      completedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}completed_at'],
+      ),
+      completedLat: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}completed_lat'],
+      ),
+      completedLng: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}completed_lng'],
+      ),
+      failureReason: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}failure_reason'],
+      )!,
+      podNotes: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}pod_notes'],
+      )!,
+      podSignedBy: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}pod_signed_by'],
+      )!,
+      podPhotos: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}pod_photos'],
+      )!,
+      podSignature: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}pod_signature'],
+      ),
     );
   }
 
@@ -2954,6 +3152,16 @@ class StopRow extends DataClass implements Insertable<StopRow> {
 
   /// The voice clip this stop was dictated in (schema 3).
   final String? voiceClipId;
+  final String? completedAt;
+  final double? completedLat;
+  final double? completedLng;
+  final String failureReason;
+  final String podNotes;
+  final String podSignedBy;
+
+  /// JSON list of photo file ids.
+  final String podPhotos;
+  final String? podSignature;
   const StopRow({
     required this.id,
     required this.version,
@@ -2985,6 +3193,14 @@ class StopRow extends DataClass implements Insertable<StopRow> {
     this.legFrom,
     this.zoneId,
     this.voiceClipId,
+    this.completedAt,
+    this.completedLat,
+    this.completedLng,
+    required this.failureReason,
+    required this.podNotes,
+    required this.podSignedBy,
+    required this.podPhotos,
+    this.podSignature,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -3037,6 +3253,22 @@ class StopRow extends DataClass implements Insertable<StopRow> {
     if (!nullToAbsent || voiceClipId != null) {
       map['voice_clip_id'] = Variable<String>(voiceClipId);
     }
+    if (!nullToAbsent || completedAt != null) {
+      map['completed_at'] = Variable<String>(completedAt);
+    }
+    if (!nullToAbsent || completedLat != null) {
+      map['completed_lat'] = Variable<double>(completedLat);
+    }
+    if (!nullToAbsent || completedLng != null) {
+      map['completed_lng'] = Variable<double>(completedLng);
+    }
+    map['failure_reason'] = Variable<String>(failureReason);
+    map['pod_notes'] = Variable<String>(podNotes);
+    map['pod_signed_by'] = Variable<String>(podSignedBy);
+    map['pod_photos'] = Variable<String>(podPhotos);
+    if (!nullToAbsent || podSignature != null) {
+      map['pod_signature'] = Variable<String>(podSignature);
+    }
     return map;
   }
 
@@ -3086,6 +3318,22 @@ class StopRow extends DataClass implements Insertable<StopRow> {
       voiceClipId: voiceClipId == null && nullToAbsent
           ? const Value.absent()
           : Value(voiceClipId),
+      completedAt: completedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(completedAt),
+      completedLat: completedLat == null && nullToAbsent
+          ? const Value.absent()
+          : Value(completedLat),
+      completedLng: completedLng == null && nullToAbsent
+          ? const Value.absent()
+          : Value(completedLng),
+      failureReason: Value(failureReason),
+      podNotes: Value(podNotes),
+      podSignedBy: Value(podSignedBy),
+      podPhotos: Value(podPhotos),
+      podSignature: podSignature == null && nullToAbsent
+          ? const Value.absent()
+          : Value(podSignature),
     );
   }
 
@@ -3127,6 +3375,14 @@ class StopRow extends DataClass implements Insertable<StopRow> {
       legFrom: serializer.fromJson<String?>(json['legFrom']),
       zoneId: serializer.fromJson<String?>(json['zoneId']),
       voiceClipId: serializer.fromJson<String?>(json['voiceClipId']),
+      completedAt: serializer.fromJson<String?>(json['completedAt']),
+      completedLat: serializer.fromJson<double?>(json['completedLat']),
+      completedLng: serializer.fromJson<double?>(json['completedLng']),
+      failureReason: serializer.fromJson<String>(json['failureReason']),
+      podNotes: serializer.fromJson<String>(json['podNotes']),
+      podSignedBy: serializer.fromJson<String>(json['podSignedBy']),
+      podPhotos: serializer.fromJson<String>(json['podPhotos']),
+      podSignature: serializer.fromJson<String?>(json['podSignature']),
     );
   }
   @override
@@ -3163,6 +3419,14 @@ class StopRow extends DataClass implements Insertable<StopRow> {
       'legFrom': serializer.toJson<String?>(legFrom),
       'zoneId': serializer.toJson<String?>(zoneId),
       'voiceClipId': serializer.toJson<String?>(voiceClipId),
+      'completedAt': serializer.toJson<String?>(completedAt),
+      'completedLat': serializer.toJson<double?>(completedLat),
+      'completedLng': serializer.toJson<double?>(completedLng),
+      'failureReason': serializer.toJson<String>(failureReason),
+      'podNotes': serializer.toJson<String>(podNotes),
+      'podSignedBy': serializer.toJson<String>(podSignedBy),
+      'podPhotos': serializer.toJson<String>(podPhotos),
+      'podSignature': serializer.toJson<String?>(podSignature),
     };
   }
 
@@ -3197,6 +3461,14 @@ class StopRow extends DataClass implements Insertable<StopRow> {
     Value<String?> legFrom = const Value.absent(),
     Value<String?> zoneId = const Value.absent(),
     Value<String?> voiceClipId = const Value.absent(),
+    Value<String?> completedAt = const Value.absent(),
+    Value<double?> completedLat = const Value.absent(),
+    Value<double?> completedLng = const Value.absent(),
+    String? failureReason,
+    String? podNotes,
+    String? podSignedBy,
+    String? podPhotos,
+    Value<String?> podSignature = const Value.absent(),
   }) => StopRow(
     id: id ?? this.id,
     version: version ?? this.version,
@@ -3228,6 +3500,14 @@ class StopRow extends DataClass implements Insertable<StopRow> {
     legFrom: legFrom.present ? legFrom.value : this.legFrom,
     zoneId: zoneId.present ? zoneId.value : this.zoneId,
     voiceClipId: voiceClipId.present ? voiceClipId.value : this.voiceClipId,
+    completedAt: completedAt.present ? completedAt.value : this.completedAt,
+    completedLat: completedLat.present ? completedLat.value : this.completedLat,
+    completedLng: completedLng.present ? completedLng.value : this.completedLng,
+    failureReason: failureReason ?? this.failureReason,
+    podNotes: podNotes ?? this.podNotes,
+    podSignedBy: podSignedBy ?? this.podSignedBy,
+    podPhotos: podPhotos ?? this.podPhotos,
+    podSignature: podSignature.present ? podSignature.value : this.podSignature,
   );
   StopRow copyWithCompanion(StopsCompanion data) {
     return StopRow(
@@ -3289,6 +3569,26 @@ class StopRow extends DataClass implements Insertable<StopRow> {
       voiceClipId: data.voiceClipId.present
           ? data.voiceClipId.value
           : this.voiceClipId,
+      completedAt: data.completedAt.present
+          ? data.completedAt.value
+          : this.completedAt,
+      completedLat: data.completedLat.present
+          ? data.completedLat.value
+          : this.completedLat,
+      completedLng: data.completedLng.present
+          ? data.completedLng.value
+          : this.completedLng,
+      failureReason: data.failureReason.present
+          ? data.failureReason.value
+          : this.failureReason,
+      podNotes: data.podNotes.present ? data.podNotes.value : this.podNotes,
+      podSignedBy: data.podSignedBy.present
+          ? data.podSignedBy.value
+          : this.podSignedBy,
+      podPhotos: data.podPhotos.present ? data.podPhotos.value : this.podPhotos,
+      podSignature: data.podSignature.present
+          ? data.podSignature.value
+          : this.podSignature,
     );
   }
 
@@ -3324,7 +3624,15 @@ class StopRow extends DataClass implements Insertable<StopRow> {
           ..write('legMeters: $legMeters, ')
           ..write('legFrom: $legFrom, ')
           ..write('zoneId: $zoneId, ')
-          ..write('voiceClipId: $voiceClipId')
+          ..write('voiceClipId: $voiceClipId, ')
+          ..write('completedAt: $completedAt, ')
+          ..write('completedLat: $completedLat, ')
+          ..write('completedLng: $completedLng, ')
+          ..write('failureReason: $failureReason, ')
+          ..write('podNotes: $podNotes, ')
+          ..write('podSignedBy: $podSignedBy, ')
+          ..write('podPhotos: $podPhotos, ')
+          ..write('podSignature: $podSignature')
           ..write(')'))
         .toString();
   }
@@ -3361,6 +3669,14 @@ class StopRow extends DataClass implements Insertable<StopRow> {
     legFrom,
     zoneId,
     voiceClipId,
+    completedAt,
+    completedLat,
+    completedLng,
+    failureReason,
+    podNotes,
+    podSignedBy,
+    podPhotos,
+    podSignature,
   ]);
   @override
   bool operator ==(Object other) =>
@@ -3395,7 +3711,15 @@ class StopRow extends DataClass implements Insertable<StopRow> {
           other.legMeters == this.legMeters &&
           other.legFrom == this.legFrom &&
           other.zoneId == this.zoneId &&
-          other.voiceClipId == this.voiceClipId);
+          other.voiceClipId == this.voiceClipId &&
+          other.completedAt == this.completedAt &&
+          other.completedLat == this.completedLat &&
+          other.completedLng == this.completedLng &&
+          other.failureReason == this.failureReason &&
+          other.podNotes == this.podNotes &&
+          other.podSignedBy == this.podSignedBy &&
+          other.podPhotos == this.podPhotos &&
+          other.podSignature == this.podSignature);
 }
 
 class StopsCompanion extends UpdateCompanion<StopRow> {
@@ -3429,6 +3753,14 @@ class StopsCompanion extends UpdateCompanion<StopRow> {
   final Value<String?> legFrom;
   final Value<String?> zoneId;
   final Value<String?> voiceClipId;
+  final Value<String?> completedAt;
+  final Value<double?> completedLat;
+  final Value<double?> completedLng;
+  final Value<String> failureReason;
+  final Value<String> podNotes;
+  final Value<String> podSignedBy;
+  final Value<String> podPhotos;
+  final Value<String?> podSignature;
   final Value<int> rowid;
   const StopsCompanion({
     this.id = const Value.absent(),
@@ -3461,6 +3793,14 @@ class StopsCompanion extends UpdateCompanion<StopRow> {
     this.legFrom = const Value.absent(),
     this.zoneId = const Value.absent(),
     this.voiceClipId = const Value.absent(),
+    this.completedAt = const Value.absent(),
+    this.completedLat = const Value.absent(),
+    this.completedLng = const Value.absent(),
+    this.failureReason = const Value.absent(),
+    this.podNotes = const Value.absent(),
+    this.podSignedBy = const Value.absent(),
+    this.podPhotos = const Value.absent(),
+    this.podSignature = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   StopsCompanion.insert({
@@ -3494,6 +3834,14 @@ class StopsCompanion extends UpdateCompanion<StopRow> {
     this.legFrom = const Value.absent(),
     this.zoneId = const Value.absent(),
     this.voiceClipId = const Value.absent(),
+    this.completedAt = const Value.absent(),
+    this.completedLat = const Value.absent(),
+    this.completedLng = const Value.absent(),
+    this.failureReason = const Value.absent(),
+    this.podNotes = const Value.absent(),
+    this.podSignedBy = const Value.absent(),
+    this.podPhotos = const Value.absent(),
+    this.podSignature = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        createdAt = Value(createdAt),
@@ -3530,6 +3878,14 @@ class StopsCompanion extends UpdateCompanion<StopRow> {
     Expression<String>? legFrom,
     Expression<String>? zoneId,
     Expression<String>? voiceClipId,
+    Expression<String>? completedAt,
+    Expression<double>? completedLat,
+    Expression<double>? completedLng,
+    Expression<String>? failureReason,
+    Expression<String>? podNotes,
+    Expression<String>? podSignedBy,
+    Expression<String>? podPhotos,
+    Expression<String>? podSignature,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -3564,6 +3920,14 @@ class StopsCompanion extends UpdateCompanion<StopRow> {
       if (legFrom != null) 'leg_from': legFrom,
       if (zoneId != null) 'zone_id': zoneId,
       if (voiceClipId != null) 'voice_clip_id': voiceClipId,
+      if (completedAt != null) 'completed_at': completedAt,
+      if (completedLat != null) 'completed_lat': completedLat,
+      if (completedLng != null) 'completed_lng': completedLng,
+      if (failureReason != null) 'failure_reason': failureReason,
+      if (podNotes != null) 'pod_notes': podNotes,
+      if (podSignedBy != null) 'pod_signed_by': podSignedBy,
+      if (podPhotos != null) 'pod_photos': podPhotos,
+      if (podSignature != null) 'pod_signature': podSignature,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -3599,6 +3963,14 @@ class StopsCompanion extends UpdateCompanion<StopRow> {
     Value<String?>? legFrom,
     Value<String?>? zoneId,
     Value<String?>? voiceClipId,
+    Value<String?>? completedAt,
+    Value<double?>? completedLat,
+    Value<double?>? completedLng,
+    Value<String>? failureReason,
+    Value<String>? podNotes,
+    Value<String>? podSignedBy,
+    Value<String>? podPhotos,
+    Value<String?>? podSignature,
     Value<int>? rowid,
   }) {
     return StopsCompanion(
@@ -3632,6 +4004,14 @@ class StopsCompanion extends UpdateCompanion<StopRow> {
       legFrom: legFrom ?? this.legFrom,
       zoneId: zoneId ?? this.zoneId,
       voiceClipId: voiceClipId ?? this.voiceClipId,
+      completedAt: completedAt ?? this.completedAt,
+      completedLat: completedLat ?? this.completedLat,
+      completedLng: completedLng ?? this.completedLng,
+      failureReason: failureReason ?? this.failureReason,
+      podNotes: podNotes ?? this.podNotes,
+      podSignedBy: podSignedBy ?? this.podSignedBy,
+      podPhotos: podPhotos ?? this.podPhotos,
+      podSignature: podSignature ?? this.podSignature,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -3729,6 +4109,30 @@ class StopsCompanion extends UpdateCompanion<StopRow> {
     if (voiceClipId.present) {
       map['voice_clip_id'] = Variable<String>(voiceClipId.value);
     }
+    if (completedAt.present) {
+      map['completed_at'] = Variable<String>(completedAt.value);
+    }
+    if (completedLat.present) {
+      map['completed_lat'] = Variable<double>(completedLat.value);
+    }
+    if (completedLng.present) {
+      map['completed_lng'] = Variable<double>(completedLng.value);
+    }
+    if (failureReason.present) {
+      map['failure_reason'] = Variable<String>(failureReason.value);
+    }
+    if (podNotes.present) {
+      map['pod_notes'] = Variable<String>(podNotes.value);
+    }
+    if (podSignedBy.present) {
+      map['pod_signed_by'] = Variable<String>(podSignedBy.value);
+    }
+    if (podPhotos.present) {
+      map['pod_photos'] = Variable<String>(podPhotos.value);
+    }
+    if (podSignature.present) {
+      map['pod_signature'] = Variable<String>(podSignature.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -3768,6 +4172,14 @@ class StopsCompanion extends UpdateCompanion<StopRow> {
           ..write('legFrom: $legFrom, ')
           ..write('zoneId: $zoneId, ')
           ..write('voiceClipId: $voiceClipId, ')
+          ..write('completedAt: $completedAt, ')
+          ..write('completedLat: $completedLat, ')
+          ..write('completedLng: $completedLng, ')
+          ..write('failureReason: $failureReason, ')
+          ..write('podNotes: $podNotes, ')
+          ..write('podSignedBy: $podSignedBy, ')
+          ..write('podPhotos: $podPhotos, ')
+          ..write('podSignature: $podSignature, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -4886,6 +5298,415 @@ class VoiceClipsCompanion extends UpdateCompanion<VoiceClipRow> {
           ..write('transcript: $transcript, ')
           ..write('localPath: $localPath, ')
           ..write('stopsCreated: $stopsCreated, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $PodFilesTable extends PodFiles
+    with TableInfo<$PodFilesTable, PodFileRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $PodFilesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _stopIdMeta = const VerificationMeta('stopId');
+  @override
+  late final GeneratedColumn<String> stopId = GeneratedColumn<String>(
+    'stop_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _kindMeta = const VerificationMeta('kind');
+  @override
+  late final GeneratedColumn<String> kind = GeneratedColumn<String>(
+    'kind',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _localPathMeta = const VerificationMeta(
+    'localPath',
+  );
+  @override
+  late final GeneratedColumn<String> localPath = GeneratedColumn<String>(
+    'local_path',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _uploadedMeta = const VerificationMeta(
+    'uploaded',
+  );
+  @override
+  late final GeneratedColumn<bool> uploaded = GeneratedColumn<bool>(
+    'uploaded',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("uploaded" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    stopId,
+    kind,
+    localPath,
+    uploaded,
+    createdAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'pod_files';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<PodFileRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('stop_id')) {
+      context.handle(
+        _stopIdMeta,
+        stopId.isAcceptableOrUnknown(data['stop_id']!, _stopIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_stopIdMeta);
+    }
+    if (data.containsKey('kind')) {
+      context.handle(
+        _kindMeta,
+        kind.isAcceptableOrUnknown(data['kind']!, _kindMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_kindMeta);
+    }
+    if (data.containsKey('local_path')) {
+      context.handle(
+        _localPathMeta,
+        localPath.isAcceptableOrUnknown(data['local_path']!, _localPathMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_localPathMeta);
+    }
+    if (data.containsKey('uploaded')) {
+      context.handle(
+        _uploadedMeta,
+        uploaded.isAcceptableOrUnknown(data['uploaded']!, _uploadedMeta),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  PodFileRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return PodFileRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      stopId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}stop_id'],
+      )!,
+      kind: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}kind'],
+      )!,
+      localPath: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}local_path'],
+      )!,
+      uploaded: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}uploaded'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+    );
+  }
+
+  @override
+  $PodFilesTable createAlias(String alias) {
+    return $PodFilesTable(attachedDatabase, alias);
+  }
+}
+
+class PodFileRow extends DataClass implements Insertable<PodFileRow> {
+  final String id;
+  final String stopId;
+
+  /// photo or signature.
+  final String kind;
+  final String localPath;
+  final bool uploaded;
+  final DateTime createdAt;
+  const PodFileRow({
+    required this.id,
+    required this.stopId,
+    required this.kind,
+    required this.localPath,
+    required this.uploaded,
+    required this.createdAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['stop_id'] = Variable<String>(stopId);
+    map['kind'] = Variable<String>(kind);
+    map['local_path'] = Variable<String>(localPath);
+    map['uploaded'] = Variable<bool>(uploaded);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    return map;
+  }
+
+  PodFilesCompanion toCompanion(bool nullToAbsent) {
+    return PodFilesCompanion(
+      id: Value(id),
+      stopId: Value(stopId),
+      kind: Value(kind),
+      localPath: Value(localPath),
+      uploaded: Value(uploaded),
+      createdAt: Value(createdAt),
+    );
+  }
+
+  factory PodFileRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return PodFileRow(
+      id: serializer.fromJson<String>(json['id']),
+      stopId: serializer.fromJson<String>(json['stopId']),
+      kind: serializer.fromJson<String>(json['kind']),
+      localPath: serializer.fromJson<String>(json['localPath']),
+      uploaded: serializer.fromJson<bool>(json['uploaded']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'stopId': serializer.toJson<String>(stopId),
+      'kind': serializer.toJson<String>(kind),
+      'localPath': serializer.toJson<String>(localPath),
+      'uploaded': serializer.toJson<bool>(uploaded),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+    };
+  }
+
+  PodFileRow copyWith({
+    String? id,
+    String? stopId,
+    String? kind,
+    String? localPath,
+    bool? uploaded,
+    DateTime? createdAt,
+  }) => PodFileRow(
+    id: id ?? this.id,
+    stopId: stopId ?? this.stopId,
+    kind: kind ?? this.kind,
+    localPath: localPath ?? this.localPath,
+    uploaded: uploaded ?? this.uploaded,
+    createdAt: createdAt ?? this.createdAt,
+  );
+  PodFileRow copyWithCompanion(PodFilesCompanion data) {
+    return PodFileRow(
+      id: data.id.present ? data.id.value : this.id,
+      stopId: data.stopId.present ? data.stopId.value : this.stopId,
+      kind: data.kind.present ? data.kind.value : this.kind,
+      localPath: data.localPath.present ? data.localPath.value : this.localPath,
+      uploaded: data.uploaded.present ? data.uploaded.value : this.uploaded,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PodFileRow(')
+          ..write('id: $id, ')
+          ..write('stopId: $stopId, ')
+          ..write('kind: $kind, ')
+          ..write('localPath: $localPath, ')
+          ..write('uploaded: $uploaded, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(id, stopId, kind, localPath, uploaded, createdAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PodFileRow &&
+          other.id == this.id &&
+          other.stopId == this.stopId &&
+          other.kind == this.kind &&
+          other.localPath == this.localPath &&
+          other.uploaded == this.uploaded &&
+          other.createdAt == this.createdAt);
+}
+
+class PodFilesCompanion extends UpdateCompanion<PodFileRow> {
+  final Value<String> id;
+  final Value<String> stopId;
+  final Value<String> kind;
+  final Value<String> localPath;
+  final Value<bool> uploaded;
+  final Value<DateTime> createdAt;
+  final Value<int> rowid;
+  const PodFilesCompanion({
+    this.id = const Value.absent(),
+    this.stopId = const Value.absent(),
+    this.kind = const Value.absent(),
+    this.localPath = const Value.absent(),
+    this.uploaded = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  PodFilesCompanion.insert({
+    required String id,
+    required String stopId,
+    required String kind,
+    required String localPath,
+    this.uploaded = const Value.absent(),
+    required DateTime createdAt,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       stopId = Value(stopId),
+       kind = Value(kind),
+       localPath = Value(localPath),
+       createdAt = Value(createdAt);
+  static Insertable<PodFileRow> custom({
+    Expression<String>? id,
+    Expression<String>? stopId,
+    Expression<String>? kind,
+    Expression<String>? localPath,
+    Expression<bool>? uploaded,
+    Expression<DateTime>? createdAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (stopId != null) 'stop_id': stopId,
+      if (kind != null) 'kind': kind,
+      if (localPath != null) 'local_path': localPath,
+      if (uploaded != null) 'uploaded': uploaded,
+      if (createdAt != null) 'created_at': createdAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  PodFilesCompanion copyWith({
+    Value<String>? id,
+    Value<String>? stopId,
+    Value<String>? kind,
+    Value<String>? localPath,
+    Value<bool>? uploaded,
+    Value<DateTime>? createdAt,
+    Value<int>? rowid,
+  }) {
+    return PodFilesCompanion(
+      id: id ?? this.id,
+      stopId: stopId ?? this.stopId,
+      kind: kind ?? this.kind,
+      localPath: localPath ?? this.localPath,
+      uploaded: uploaded ?? this.uploaded,
+      createdAt: createdAt ?? this.createdAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (stopId.present) {
+      map['stop_id'] = Variable<String>(stopId.value);
+    }
+    if (kind.present) {
+      map['kind'] = Variable<String>(kind.value);
+    }
+    if (localPath.present) {
+      map['local_path'] = Variable<String>(localPath.value);
+    }
+    if (uploaded.present) {
+      map['uploaded'] = Variable<bool>(uploaded.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PodFilesCompanion(')
+          ..write('id: $id, ')
+          ..write('stopId: $stopId, ')
+          ..write('kind: $kind, ')
+          ..write('localPath: $localPath, ')
+          ..write('uploaded: $uploaded, ')
+          ..write('createdAt: $createdAt, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -6060,6 +6881,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     this,
   );
   late final $VoiceClipsTable voiceClips = $VoiceClipsTable(this);
+  late final $PodFilesTable podFiles = $PodFilesTable(this);
   late final $OutboxTable outbox = $OutboxTable(this);
   late final $RejectionsTable rejections = $RejectionsTable(this);
   late final $KvTable kv = $KvTable(this);
@@ -6073,6 +6895,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     stops,
     importTemplates,
     voiceClips,
+    podFiles,
     outbox,
     rejections,
     kv,
@@ -7093,6 +7916,14 @@ typedef $$StopsTableCreateCompanionBuilder = StopsCompanion Function({
   Value<String?> legFrom,
   Value<String?> zoneId,
   Value<String?> voiceClipId,
+  Value<String?> completedAt,
+  Value<double?> completedLat,
+  Value<double?> completedLng,
+  Value<String> failureReason,
+  Value<String> podNotes,
+  Value<String> podSignedBy,
+  Value<String> podPhotos,
+  Value<String?> podSignature,
   Value<int> rowid,
 });
 typedef $$StopsTableUpdateCompanionBuilder = StopsCompanion Function({
@@ -7126,6 +7957,14 @@ typedef $$StopsTableUpdateCompanionBuilder = StopsCompanion Function({
   Value<String?> legFrom,
   Value<String?> zoneId,
   Value<String?> voiceClipId,
+  Value<String?> completedAt,
+  Value<double?> completedLat,
+  Value<double?> completedLng,
+  Value<String> failureReason,
+  Value<String> podNotes,
+  Value<String> podSignedBy,
+  Value<String> podPhotos,
+  Value<String?> podSignature,
   Value<int> rowid,
 });
 
@@ -7284,6 +8123,46 @@ class $$StopsTableFilterComposer extends Composer<_$AppDatabase, $StopsTable> {
 
   ColumnFilters<String> get voiceClipId => $composableBuilder(
     column: $table.voiceClipId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get completedAt => $composableBuilder(
+    column: $table.completedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get completedLat => $composableBuilder(
+    column: $table.completedLat,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get completedLng => $composableBuilder(
+    column: $table.completedLng,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get failureReason => $composableBuilder(
+    column: $table.failureReason,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get podNotes => $composableBuilder(
+    column: $table.podNotes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get podSignedBy => $composableBuilder(
+    column: $table.podSignedBy,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get podPhotos => $composableBuilder(
+    column: $table.podPhotos,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get podSignature => $composableBuilder(
+    column: $table.podSignature,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -7446,6 +8325,46 @@ class $$StopsTableOrderingComposer
     column: $table.voiceClipId,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get completedAt => $composableBuilder(
+    column: $table.completedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get completedLat => $composableBuilder(
+    column: $table.completedLat,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get completedLng => $composableBuilder(
+    column: $table.completedLng,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get failureReason => $composableBuilder(
+    column: $table.failureReason,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get podNotes => $composableBuilder(
+    column: $table.podNotes,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get podSignedBy => $composableBuilder(
+    column: $table.podSignedBy,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get podPhotos => $composableBuilder(
+    column: $table.podPhotos,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get podSignature => $composableBuilder(
+    column: $table.podSignature,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$StopsTableAnnotationComposer
@@ -7574,6 +8493,42 @@ class $$StopsTableAnnotationComposer
     column: $table.voiceClipId,
     builder: (column) => column,
   );
+
+  GeneratedColumn<String> get completedAt => $composableBuilder(
+    column: $table.completedAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<double> get completedLat => $composableBuilder(
+    column: $table.completedLat,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<double> get completedLng => $composableBuilder(
+    column: $table.completedLng,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get failureReason => $composableBuilder(
+    column: $table.failureReason,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get podNotes =>
+      $composableBuilder(column: $table.podNotes, builder: (column) => column);
+
+  GeneratedColumn<String> get podSignedBy => $composableBuilder(
+    column: $table.podSignedBy,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get podPhotos =>
+      $composableBuilder(column: $table.podPhotos, builder: (column) => column);
+
+  GeneratedColumn<String> get podSignature => $composableBuilder(
+    column: $table.podSignature,
+    builder: (column) => column,
+  );
 }
 
 class $$StopsTableTableManager
@@ -7634,6 +8589,14 @@ class $$StopsTableTableManager
                 Value<String?> legFrom = const Value.absent(),
                 Value<String?> zoneId = const Value.absent(),
                 Value<String?> voiceClipId = const Value.absent(),
+                Value<String?> completedAt = const Value.absent(),
+                Value<double?> completedLat = const Value.absent(),
+                Value<double?> completedLng = const Value.absent(),
+                Value<String> failureReason = const Value.absent(),
+                Value<String> podNotes = const Value.absent(),
+                Value<String> podSignedBy = const Value.absent(),
+                Value<String> podPhotos = const Value.absent(),
+                Value<String?> podSignature = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => StopsCompanion(
                 id: id,
@@ -7666,6 +8629,14 @@ class $$StopsTableTableManager
                 legFrom: legFrom,
                 zoneId: zoneId,
                 voiceClipId: voiceClipId,
+                completedAt: completedAt,
+                completedLat: completedLat,
+                completedLng: completedLng,
+                failureReason: failureReason,
+                podNotes: podNotes,
+                podSignedBy: podSignedBy,
+                podPhotos: podPhotos,
+                podSignature: podSignature,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -7700,6 +8671,14 @@ class $$StopsTableTableManager
                 Value<String?> legFrom = const Value.absent(),
                 Value<String?> zoneId = const Value.absent(),
                 Value<String?> voiceClipId = const Value.absent(),
+                Value<String?> completedAt = const Value.absent(),
+                Value<double?> completedLat = const Value.absent(),
+                Value<double?> completedLng = const Value.absent(),
+                Value<String> failureReason = const Value.absent(),
+                Value<String> podNotes = const Value.absent(),
+                Value<String> podSignedBy = const Value.absent(),
+                Value<String> podPhotos = const Value.absent(),
+                Value<String?> podSignature = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => StopsCompanion.insert(
                 id: id,
@@ -7732,6 +8711,14 @@ class $$StopsTableTableManager
                 legFrom: legFrom,
                 zoneId: zoneId,
                 voiceClipId: voiceClipId,
+                completedAt: completedAt,
+                completedLat: completedLat,
+                completedLng: completedLng,
+                failureReason: failureReason,
+                podNotes: podNotes,
+                podSignedBy: podSignedBy,
+                podPhotos: podPhotos,
+                podSignature: podSignature,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -8343,6 +9330,229 @@ typedef $$VoiceClipsTableProcessedTableManager =
         BaseReferences<_$AppDatabase, $VoiceClipsTable, VoiceClipRow>,
       ),
       VoiceClipRow,
+      PrefetchHooks Function()
+    >;
+typedef $$PodFilesTableCreateCompanionBuilder = PodFilesCompanion Function({
+  required String id,
+  required String stopId,
+  required String kind,
+  required String localPath,
+  Value<bool> uploaded,
+  required DateTime createdAt,
+  Value<int> rowid,
+});
+typedef $$PodFilesTableUpdateCompanionBuilder = PodFilesCompanion Function({
+  Value<String> id,
+  Value<String> stopId,
+  Value<String> kind,
+  Value<String> localPath,
+  Value<bool> uploaded,
+  Value<DateTime> createdAt,
+  Value<int> rowid,
+});
+
+class $$PodFilesTableFilterComposer
+    extends Composer<_$AppDatabase, $PodFilesTable> {
+  $$PodFilesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get stopId => $composableBuilder(
+    column: $table.stopId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get localPath => $composableBuilder(
+    column: $table.localPath,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get uploaded => $composableBuilder(
+    column: $table.uploaded,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$PodFilesTableOrderingComposer
+    extends Composer<_$AppDatabase, $PodFilesTable> {
+  $$PodFilesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get stopId => $composableBuilder(
+    column: $table.stopId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get localPath => $composableBuilder(
+    column: $table.localPath,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get uploaded => $composableBuilder(
+    column: $table.uploaded,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$PodFilesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $PodFilesTable> {
+  $$PodFilesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get stopId =>
+      $composableBuilder(column: $table.stopId, builder: (column) => column);
+
+  GeneratedColumn<String> get kind =>
+      $composableBuilder(column: $table.kind, builder: (column) => column);
+
+  GeneratedColumn<String> get localPath =>
+      $composableBuilder(column: $table.localPath, builder: (column) => column);
+
+  GeneratedColumn<bool> get uploaded =>
+      $composableBuilder(column: $table.uploaded, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+}
+
+class $$PodFilesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $PodFilesTable,
+          PodFileRow,
+          $$PodFilesTableFilterComposer,
+          $$PodFilesTableOrderingComposer,
+          $$PodFilesTableAnnotationComposer,
+          $$PodFilesTableCreateCompanionBuilder,
+          $$PodFilesTableUpdateCompanionBuilder,
+          (
+            PodFileRow,
+            BaseReferences<_$AppDatabase, $PodFilesTable, PodFileRow>,
+          ),
+          PodFileRow,
+          PrefetchHooks Function()
+        > {
+  $$PodFilesTableTableManager(_$AppDatabase db, $PodFilesTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$PodFilesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$PodFilesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$PodFilesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> stopId = const Value.absent(),
+                Value<String> kind = const Value.absent(),
+                Value<String> localPath = const Value.absent(),
+                Value<bool> uploaded = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => PodFilesCompanion(
+                id: id,
+                stopId: stopId,
+                kind: kind,
+                localPath: localPath,
+                uploaded: uploaded,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String stopId,
+                required String kind,
+                required String localPath,
+                Value<bool> uploaded = const Value.absent(),
+                required DateTime createdAt,
+                Value<int> rowid = const Value.absent(),
+              }) => PodFilesCompanion.insert(
+                id: id,
+                stopId: stopId,
+                kind: kind,
+                localPath: localPath,
+                uploaded: uploaded,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$PodFilesTable, PodFileRow>(table),
+                  BaseReferences<_$AppDatabase, $PodFilesTable, PodFileRow>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$PodFilesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $PodFilesTable,
+      PodFileRow,
+      $$PodFilesTableFilterComposer,
+      $$PodFilesTableOrderingComposer,
+      $$PodFilesTableAnnotationComposer,
+      $$PodFilesTableCreateCompanionBuilder,
+      $$PodFilesTableUpdateCompanionBuilder,
+      (PodFileRow, BaseReferences<_$AppDatabase, $PodFilesTable, PodFileRow>),
+      PodFileRow,
       PrefetchHooks Function()
     >;
 typedef $$OutboxTableCreateCompanionBuilder = OutboxCompanion Function({
@@ -8989,6 +10199,8 @@ class $AppDatabaseManager {
       $$ImportTemplatesTableTableManager(_db, _db.importTemplates);
   $$VoiceClipsTableTableManager get voiceClips =>
       $$VoiceClipsTableTableManager(_db, _db.voiceClips);
+  $$PodFilesTableTableManager get podFiles =>
+      $$PodFilesTableTableManager(_db, _db.podFiles);
   $$OutboxTableTableManager get outbox =>
       $$OutboxTableTableManager(_db, _db.outbox);
   $$RejectionsTableTableManager get rejections =>

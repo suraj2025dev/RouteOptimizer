@@ -50,18 +50,18 @@ public sealed class VoiceStorageOptions
     public string StoragePath { get; set; } = "data/voice";
 }
 
-/// <summary>Files under {StoragePath}/{userId}/{clipId}{ext}. Written to a temp name, then moved, so a cut-off upload leaves nothing.</summary>
-public sealed class FileVoiceStorage(IOptions<VoiceStorageOptions> options) : IVoiceStorage
+/// <summary>Files under {root}/{userId}/{id}{ext}. Written to a temp name, then moved, so a cut-off upload leaves nothing.</summary>
+public class DiskFileStore(string root)
 {
-    private readonly string _root = Path.GetFullPath(options.Value.StoragePath);
+    private readonly string _root = Path.GetFullPath(root);
 
-    public async Task<string> SaveAsync(Guid userId, Guid clipId, string extension, Stream audio, CancellationToken ct)
+    public async Task<string> SaveAsync(Guid userId, Guid id, string extension, Stream data, CancellationToken ct)
     {
-        var rel = Path.Combine(userId.ToString("N"), clipId.ToString("N") + extension);
+        var rel = Path.Combine(userId.ToString("N"), id.ToString("N") + extension);
         var full = Path.Combine(_root, rel);
         Directory.CreateDirectory(Path.GetDirectoryName(full)!);
         var tmp = full + ".part";
-        await using (var f = File.Create(tmp)) await audio.CopyToAsync(f, ct);
+        await using (var f = File.Create(tmp)) await data.CopyToAsync(f, ct);
         File.Move(tmp, full, overwrite: true);
         return rel;
     }
@@ -73,3 +73,12 @@ public sealed class FileVoiceStorage(IOptions<VoiceStorageOptions> options) : IV
         return File.OpenRead(full);
     }
 }
+
+public sealed class FileVoiceStorage(IOptions<VoiceStorageOptions> options) : DiskFileStore(options.Value.StoragePath), IVoiceStorage;
+
+public sealed class PodStorageOptions
+{
+    public string StoragePath { get; set; } = "data/pod";
+}
+
+public sealed class FilePodStorage(IOptions<PodStorageOptions> options) : DiskFileStore(options.Value.StoragePath), RouteOptimizer.Application.Delivery.IPodStorage;
