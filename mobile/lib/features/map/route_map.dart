@@ -63,7 +63,7 @@ class _RouteMapState extends ConsumerState<RouteMap> {
       final color = s.status != 'pending' ? const Color(0xFF9E9E9E) : s.locationStatus == 'approximate' ? const Color(0xFFE65100) : const Color(0xFF1565C0);
       final name = 'pin-${i + 1}-${color.toARGB32()}';
       if (_images.add(name)) await map.addImage(name, await numberedPin(i + 1, color, dpr));
-      pins.add(SymbolOptions(geometry: LatLng(s.lat!, s.lng!), iconImage: name, iconSize: 1 / dpr, zIndex: located.length - i));
+      pins.add(SymbolOptions(geometry: LatLng(s.lat!, s.lng!), iconImage: name, zIndex: located.length - i));
     }
     await map.addSymbols(pins, [for (final (_, s) in located) {'id': s.id}]);
     if (fit && located.isNotEmpty) {

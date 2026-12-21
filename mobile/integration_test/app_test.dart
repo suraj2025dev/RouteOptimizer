@@ -13,7 +13,10 @@ Future<void> pumpUntil(WidgetTester t, Finder f, {Duration timeout = const Durat
   final end = DateTime.now().add(timeout);
   while (DateTime.now().isBefore(end)) {
     await t.pump(const Duration(milliseconds: 250));
-    if (f.evaluate().isNotEmpty) return;
+    if (f.evaluate().isNotEmpty) {
+      await t.pump(const Duration(seconds: 1)); // let the page or dialog finish sliding in, or taps miss
+      return;
+    }
   }
   throw TestFailure('Timed out waiting for $f');
 }
@@ -41,8 +44,9 @@ void main() {
     await t.tap(find.text('Create an account'));
     await pumpUntil(t, find.widgetWithText(TextField, 'Your name'));
     await t.enterText(find.widgetWithText(TextField, 'Your name'), 'E2E driver');
-    await t.enterText(find.widgetWithText(TextField, 'E-mail'), email);
-    await t.enterText(find.widgetWithText(TextField, 'Password'), password);
+    // The sign-in screen stays mounted underneath with the same fields: use the top ones.
+    await t.enterText(find.widgetWithText(TextField, 'E-mail').last, email);
+    await t.enterText(find.widgetWithText(TextField, 'Password').last, password);
     await t.tap(find.text('Nepal'));
     await t.tap(find.widgetWithText(FilledButton, 'Create account'));
     await pumpUntil(t, find.text('New route'));
@@ -73,6 +77,7 @@ void main() {
     await t.tap(find.byTooltip('Settings'));
     await pumpUntil(t, find.text('Delete account'));
     await t.scrollUntilVisible(find.text('Delete account'), 200);
+    await pumpUntil(t, find.text('Delete account').hitTestable()); // a passing message can cover it
     await t.tap(find.text('Delete account'));
     await pumpUntil(t, find.text('Delete for good'));
     await t.enterText(find.widgetWithText(TextField, 'Your password'), password);
