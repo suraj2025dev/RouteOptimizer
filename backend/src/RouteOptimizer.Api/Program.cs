@@ -42,12 +42,13 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJw
 });
 builder.Services.AddAuthorization();
 
+var authPerFiveMinutes = builder.Configuration.GetValue("RateLimits:AuthPerFiveMinutes", 20);
 builder.Services.AddRateLimiter(o =>
 {
     o.RejectionStatusCode = 429;
     static string Ip(HttpContext c) => c.Connection.RemoteIpAddress?.ToString() ?? "unknown";
     o.AddPolicy("auth", c => RateLimitPartition.GetSlidingWindowLimiter(Ip(c), _ => new SlidingWindowRateLimiterOptions
-        { PermitLimit = 20, Window = TimeSpan.FromMinutes(5), SegmentsPerWindow = 5 }));
+        { PermitLimit = authPerFiveMinutes, Window = TimeSpan.FromMinutes(5), SegmentsPerWindow = 5 }));
     o.AddPolicy("geocode", c => RateLimitPartition.GetTokenBucketLimiter(c.User.FindFirstValue("sub") ?? Ip(c), _ => new TokenBucketRateLimiterOptions
         { TokenLimit = 30, TokensPerPeriod = 5, ReplenishmentPeriod = TimeSpan.FromSeconds(1) }));
 });

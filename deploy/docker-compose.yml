@@ -1,0 +1,65 @@
+# The whole server on one VPS: API, PostgreSQL, Caddy (HTTPS) and address search for Nepal and Australia.
+# Map tiles come from OpenFreeMap (free, worldwide), so nothing here serves tiles.
+# Start: docker compose up -d --build     (after ./gen-secrets.sh and editing .env)
+services:
+  db:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: routeopt
+      POSTGRES_DB: routeopt
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_password
+    secrets: [db_password]
+    volumes: [db_data:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U routeopt"]
+      interval: 10s
+      retries: 10
+
+  api:
+    build: { context: .., dockerfile: deploy/Dockerfile }
+    restart: unless-stopped
+    depends_on: { db: { condition: service_healthy } }
+    env_file: .env
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      Jwt__PrivateKeyFile: /run/secrets/jwt_key
+      Geocoding__Photon__Endpoints__NP: http://photon-np:2322
+      Geocoding__Photon__Endpoints__AU: http://photon-au:2322
+    # The connection string is built from the secret at start so the password never sits in .env.
+    entrypoint: ["/bin/sh", "-c", "export ConnectionStrings__Db=\"Host=db;Database=routeopt;Username=routeopt;Password=$$(cat /run/secrets/db_password)\"; exec dotnet RouteOptimizer.Api.dll"]
+    secrets: [jwt_key, db_password]
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports: ["80:80", "443:443"]
+    env_file: .env
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+    depends_on: [api]
+
+  # Address search (Photon, OpenStreetMap). Each downloads its country's ready-made index on first start
+  # (Nepal: small; Australia: a few GB) and refreshes it daily.
+  photon-np:
+    image: rtuszik/photon-docker:latest
+    restart: unless-stopped
+    environment: { COUNTRY_CODE: np, UPDATE_STRATEGY: PARALLEL, UPDATE_INTERVAL: 7d }
+    volumes: [photon_np:/photon/photon_data]
+
+  photon-au:
+    image: rtuszik/photon-docker:latest
+    restart: unless-stopped
+    environment: { COUNTRY_CODE: au, UPDATE_STRATEGY: PARALLEL, UPDATE_INTERVAL: 7d }
+    volumes: [photon_au:/photon/photon_data]
+
+secrets:
+  db_password: { file: ./secrets/db_password }
+  jwt_key: { file: ./secrets/jwt_key.pem }
+
+volumes:
+  db_data:
+  caddy_data:
+  photon_np:
+  photon_au:
