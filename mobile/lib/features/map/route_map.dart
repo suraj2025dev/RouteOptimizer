@@ -1,5 +1,7 @@
 import 'dart:convert';
 import 'dart:math' show Point;
+import 'dart:typed_data';
+import 'dart:ui' as ui;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:maplibre_gl/maplibre_gl.dart';
@@ -32,6 +34,8 @@ class _RouteMapState extends ConsumerState<RouteMap> {
   bool _styleReady = false;
   bool _drawing = false;
   final List<Offset> _path = [];
+  /// Pin images already added to the current map style.
+  final Set<String> _images = {};
 
   List<Map<String, dynamic>> get _zones => (jsonDecode(widget.route.zones) as List).cast<Map<String, dynamic>>();
 
@@ -44,8 +48,8 @@ class _RouteMapState extends ConsumerState<RouteMap> {
   Future<void> _draw({required bool fit}) async {
     final map = _map;
     if (map == null) return;
+    final dpr = MediaQuery.devicePixelRatioOf(context);
     await map.clearFills();
-    await map.clearCircles();
     await map.clearSymbols();
     final zones = _zones..sort((a, b) => (a['order'] as int).compareTo(b['order'] as int));
     for (final z in zones) {
@@ -53,19 +57,15 @@ class _RouteMapState extends ConsumerState<RouteMap> {
       await map.addFill(FillOptions(geometry: [[...pts, pts.first]], fillColor: z['color'] as String, fillOpacity: 0.18, fillOutlineColor: z['color'] as String), {'zone': z['id']});
     }
     final located = [for (var i = 0; i < widget.stops.length; i++) if (widget.stops[i].lat != null) (i, widget.stops[i])];
-    await map.addCircles([
-      for (final (_, s) in located)
-        CircleOptions(
-          geometry: LatLng(s.lat!, s.lng!),
-          circleRadius: 13,
-          circleColor: s.status != 'pending' ? '#9E9E9E' : s.locationStatus == 'approximate' ? '#E65100' : '#1565C0',
-          circleStrokeColor: '#FFFFFF',
-          circleStrokeWidth: 2,
-        ),
-    ], [for (final (_, s) in located) {'id': s.id}]);
-    await map.addSymbols([
-      for (final (i, s) in located) SymbolOptions(geometry: LatLng(s.lat!, s.lng!), textField: '${i + 1}', textColor: '#FFFFFF', textSize: 12),
-    ], [for (final (_, s) in located) {'id': s.id}]);
+    // Numbered pins are drawn here as images, so they never depend on the map server's fonts.
+    final pins = <SymbolOptions>[];
+    for (final (i, s) in located) {
+      final color = s.status != 'pending' ? const Color(0xFF9E9E9E) : s.locationStatus == 'approximate' ? const Color(0xFFE65100) : const Color(0xFF1565C0);
+      final name = 'pin-${i + 1}-${color.toARGB32()}';
+      if (_images.add(name)) await map.addImage(name, await numberedPin(i + 1, color, dpr));
+      pins.add(SymbolOptions(geometry: LatLng(s.lat!, s.lng!), iconImage: name, iconSize: 1 / dpr, zIndex: located.length - i));
+    }
+    await map.addSymbols(pins, [for (final (_, s) in located) {'id': s.id}]);
     if (fit && located.isNotEmpty) {
       final lats = located.map((e) => e.$2.lat!);
       final lngs = located.map((e) => e.$2.lng!);
@@ -139,11 +139,11 @@ class _RouteMapState extends ConsumerState<RouteMap> {
         tiltGesturesEnabled: false,
         onMapCreated: (m) {
           _map = m;
-          m.onCircleTapped.add((circle) => _onTap(circle.data));
           m.onSymbolTapped.add((symbol) => _onTap(symbol.data));
         },
         onStyleLoadedCallback: () {
           _styleReady = true;
+          _images.clear();
           _draw(fit: true);
         },
       ),
@@ -268,4 +268,22 @@ class _ZonesSheetState extends ConsumerState<_ZonesSheet> {
         ),
         const SizedBox(height: 16),
       ]);
+}
+
+/// A round pin with a white border and the stop number, as PNG bytes at the screen's pixel density.
+Future<Uint8List> numberedPin(int number, Color color, double dpr) async {
+  final size = 30 * dpr;
+  final recorder = ui.PictureRecorder();
+  final canvas = Canvas(recorder);
+  final c = Offset(size / 2, size / 2);
+  canvas.drawCircle(c, size / 2, Paint()..color = const Color(0xFFFFFFFF));
+  canvas.drawCircle(c, size / 2 - 2 * dpr, Paint()..color = color);
+  final text = TextPainter(
+    text: TextSpan(text: '$number', style: TextStyle(color: const Color(0xFFFFFFFF), fontSize: (number < 100 ? 13 : 10) * dpr, fontWeight: FontWeight.bold)),
+    textDirection: TextDirection.ltr,
+  )..layout();
+  text.paint(canvas, c - Offset(text.width / 2, text.height / 2));
+  final image = await recorder.endRecording().toImage(size.ceil(), size.ceil());
+  final png = await image.toByteData(format: ui.ImageByteFormat.png);
+  return png!.buffer.asUint8List();
 }

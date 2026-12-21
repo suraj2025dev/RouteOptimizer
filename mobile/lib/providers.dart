@@ -12,6 +12,7 @@ import 'data/db/database.dart';
 import 'data/local_store.dart';
 import 'data/queries.dart';
 import 'sync/sync_engine.dart';
+import 'core/location.dart';
 
 /// Overridden in main() with the opened instances.
 final databaseProvider = Provider<AppDatabase>((ref) => throw UnimplementedError());
@@ -165,9 +166,9 @@ final positionProvider = FutureProvider<({double lat, double lng})>((ref) async 
     var perm = await Geolocator.checkPermission();
     if (perm == LocationPermission.denied) perm = await Geolocator.requestPermission();
     if (perm == LocationPermission.denied || perm == LocationPermission.deniedForever) return (lat: fallback.lat, lng: fallback.lng);
-    final last = await Geolocator.getLastKnownPosition();
+    final last = await Locator.lastKnown();
     if (last != null) return (lat: last.latitude, lng: last.longitude);
-    final p = await Geolocator.getCurrentPosition(locationSettings: const LocationSettings(timeLimit: Duration(seconds: 8)));
+    final p = await Locator.current(timeLimit: const Duration(seconds: 8));
     return (lat: p.latitude, lng: p.longitude);
   } catch (_) {
     return (lat: fallback.lat, lng: fallback.lng);

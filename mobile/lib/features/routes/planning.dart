@@ -1,13 +1,13 @@
 import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:geolocator/geolocator.dart';
 
 import '../../core/config.dart';
 import '../../data/db/database.dart';
 import '../../data/local_store.dart';
 import '../../data/queries.dart';
 import '../../providers.dart';
+import '../../core/location.dart';
 
 class OptimizeOutcome {
   OptimizeOutcome(this.warnings, this.estimated, this.unplanned);
@@ -37,10 +37,10 @@ class Planner {
   Future<({double lat, double lng})?> startPoint(RouteRow r) async {
     if (r.startMode == 'address' && r.startLat != null) return (lat: r.startLat!, lng: r.startLng!);
     try {
-      final p = await Geolocator.getCurrentPosition(locationSettings: const LocationSettings(timeLimit: Duration(seconds: 10)));
+      final p = await Locator.current();
       return (lat: p.latitude, lng: p.longitude);
     } catch (_) {
-      final last = await Geolocator.getLastKnownPosition().catchError((_) => null);
+      final last = await Locator.lastKnown();
       if (last != null) return (lat: last.latitude, lng: last.longitude);
       return ref.read(positionProvider).value;
     }

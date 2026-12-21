@@ -18,6 +18,7 @@ import '../../widgets/common.dart';
 import '../map/map_config.dart';
 import 'handoff.dart';
 import 'nav_logic.dart';
+import '../../core/location.dart';
 
 /// Turn-by-turn driving to one stop. Directions come from the server (Valhalla on OpenStreetMap); following the line,
 /// spoken prompts and re-routing happen on the phone. Pops with true when the driver arrives.
@@ -75,16 +76,14 @@ class _NavigationScreenState extends ConsumerState<NavigationScreen> {
         });
         return;
       }
-      final here = await Geolocator.getCurrentPosition(locationSettings: const LocationSettings(timeLimit: Duration(seconds: 15)));
+      final here = await Locator.current(timeLimit: const Duration(seconds: 15));
       await _route(here);
       // Battery saver: fewer, coarser fixes. Normal: every 5 m.
       final saver = _prefs.batterySaver;
-      _gps = Geolocator.getPositionStream(
-        locationSettings: AndroidSettings(
-          accuracy: saver ? LocationAccuracy.medium : LocationAccuracy.bestForNavigation,
-          distanceFilter: saver ? 20 : 5,
-          intervalDuration: Duration(seconds: saver ? 4 : 1),
-        ),
+      _gps = Locator.stream(
+        accuracy: saver ? LocationAccuracy.medium : LocationAccuracy.bestForNavigation,
+        distanceFilter: saver ? 20 : 5,
+        interval: Duration(seconds: saver ? 4 : 1),
       ).listen(_onFix, onError: (_) {});
     } catch (e) {
       if (mounted) {

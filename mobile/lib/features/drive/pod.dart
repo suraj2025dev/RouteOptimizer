@@ -17,6 +17,7 @@ import '../../data/db/database.dart';
 import '../../data/local_store.dart';
 import '../../providers.dart';
 import '../../widgets/common.dart';
+import '../../core/location.dart';
 
 /// Reasons a driver can pick when a stop fails. Keys match the server's list.
 const failureReasons = <String, String>{
@@ -73,9 +74,9 @@ class PodService {
   Future<void> complete(StopRow stop, {required bool delivered, String reason = '', String notes = '', String signedBy = '', List<String> photos = const [], String? signature}) async {
     Position? p;
     try {
-      p = await Geolocator.getCurrentPosition(locationSettings: const LocationSettings(timeLimit: Duration(seconds: 5)));
+      p = await Locator.current(timeLimit: const Duration(seconds: 5));
     } catch (_) {
-      p = await Geolocator.getLastKnownPosition().catchError((_) => null);
+      p = await Locator.lastKnown();
     }
     await ref.read(localStoreProvider).upsert(Entities.stop, stop.id, {
       'status': delivered ? 'delivered' : 'failed',
