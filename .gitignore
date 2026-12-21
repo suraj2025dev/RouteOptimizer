@@ -1,0 +1,14 @@
+bin/
+obj/
+*.user
+.vs/
+.idea/
+.dart_tool/
+build/
+.flutter-plugins*
+*.iml
+mobile/android/key.properties
+*.jks
+*.keystore
+deploy/.env
+deploy/secrets/

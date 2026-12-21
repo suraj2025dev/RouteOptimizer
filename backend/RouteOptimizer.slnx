@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/RouteOptimizer.Api/RouteOptimizer.Api.csproj" />
+    <Project Path="src/RouteOptimizer.Application/RouteOptimizer.Application.csproj" />
+    <Project Path="src/RouteOptimizer.Domain/RouteOptimizer.Domain.csproj" />
+    <Project Path="src/RouteOptimizer.Infrastructure/RouteOptimizer.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/RouteOptimizer.Tests/RouteOptimizer.Tests.csproj" />
+  </Folder>
+</Solution>

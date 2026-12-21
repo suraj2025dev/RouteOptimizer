@@ -1,0 +1,20 @@
+{
+  "comment": "Shared by backend/tests and mobile/test. Each case: an address and the exact lines both formatters must produce.",
+  "cases": [
+    { "name": "AU full", "address": { "line1": "12 Smith St", "line2": "Unit 3", "locality": "Fitzroy", "city": "Melbourne", "region": "Victoria", "postcode": "3065", "countryCode": "AU" },
+      "lines": ["12 Smith St", "Unit 3", "FITZROY VIC 3065"], "single": "12 Smith St, Unit 3, FITZROY VIC 3065" },
+    { "name": "AU abbreviation kept", "address": { "line1": "1 George St", "locality": "Sydney", "region": "NSW", "postcode": "2000", "countryCode": "au" },
+      "lines": ["1 George St", "SYDNEY NSW 2000"], "single": "1 George St, SYDNEY NSW 2000" },
+    { "name": "AU no suburb falls back to city", "address": { "line1": "5 Queen St", "city": "Brisbane", "region": "Queensland", "postcode": "4000", "countryCode": "AU" },
+      "lines": ["5 Queen St", "BRISBANE QLD 4000"], "single": "5 Queen St, BRISBANE QLD 4000" },
+    { "name": "NP typical", "address": { "line1": "Chhetrapati Marg", "line2": "Near Chhetrapati Chowk", "locality": "Thamel", "city": "Kathmandu", "region": "Bagmati Province", "postcode": "44600", "countryCode": "NP" },
+      "lines": ["Chhetrapati Marg", "Near Chhetrapati Chowk", "Thamel, Kathmandu", "Bagmati Province 44600"], "single": "Chhetrapati Marg, Near Chhetrapati Chowk, Thamel, Kathmandu, Bagmati Province 44600" },
+    { "name": "NP locality equals city", "address": { "locality": "Pokhara", "city": "pokhara", "region": "Kaski" , "countryCode": "NP" },
+      "lines": ["Pokhara", "Kaski"], "single": "Pokhara, Kaski" },
+    { "name": "Whitespace collapsed", "address": { "line1": "  22   Baker   Rd ", "locality": " Lalitpur ", "countryCode": "NP" },
+      "lines": ["22 Baker Rd", "Lalitpur"], "single": "22 Baker Rd, Lalitpur" },
+    { "name": "Empty", "address": { "countryCode": "AU" }, "lines": [""], "single": "" },
+    { "name": "Devanagari kept", "address": { "line1": "पुतलीसडक", "locality": "काठमाडौं", "countryCode": "NP" },
+      "lines": ["पुतलीसडक", "काठमाडौं"], "single": "पुतलीसडक, काठमाडौं" }
+  ]
+}

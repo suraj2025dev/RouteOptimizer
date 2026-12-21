@@ -1,0 +1,46 @@
+namespace RouteOptimizer.Infrastructure;
+
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Npgsql;
+using RouteOptimizer.Application.Auth;
+using RouteOptimizer.Application.Common;
+using RouteOptimizer.Application.Geocoding;
+using RouteOptimizer.Application.Sync;
+using RouteOptimizer.Infrastructure.Auth;
+using RouteOptimizer.Infrastructure.Email;
+using RouteOptimizer.Infrastructure.Geocoding;
+using RouteOptimizer.Infrastructure.Persistence;
+
+public static class DependencyInjection
+{
+    public static IServiceCollection AddInfrastructure(this IServiceCollection services, IConfiguration config, bool development)
+    {
+        var cs = config.GetConnectionString("Db") ?? throw new InvalidOperationException("ConnectionStrings:Db is not set.");
+        var dataSource = new NpgsqlDataSourceBuilder(cs).EnableDynamicJson().Build();
+        services.AddSingleton(dataSource);
+        services.AddDbContext<AppDbContext>(o => o.UseNpgsql(dataSource));
+        services.AddScoped<IAppDb>(sp => sp.GetRequiredService<AppDbContext>());
+        services.AddSingleton<MigrationRunner>();
+
+        services.AddSingleton<IClock, SystemClock>();
+        services.AddSingleton<IPasswordHasher, Pbkdf2PasswordHasher>();
+
+        services.Configure<SmtpOptions>(config.GetSection("Smtp"));
+        if (string.IsNullOrWhiteSpace(config["Smtp:Host"]))
+        {
+            if (!development) throw new InvalidOperationException("Smtp:Host must be set outside Development (sign-up and password reset send e-mail).");
+            services.AddSingleton<IEmailSender, LogEmailSender>();
+        }
+        else services.AddSingleton<IEmailSender, SmtpEmailSender>();
+
+        services.Configure<PhotonOptions>(config.GetSection("Geocoding:Photon"));
+        services.AddHttpClient<IGeocoder, PhotonGeocoder>();
+
+        services.AddScoped<AuthService>();
+        services.AddScoped<SyncService>();
+        services.AddScoped<GeocodeService>();
+        return services;
+    }
+}
