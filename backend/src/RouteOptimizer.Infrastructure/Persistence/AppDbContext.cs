@@ -15,6 +15,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
     public DbSet<Route> Routes => Set<Route>();
     public DbSet<Stop> Stops => Set<Stop>();
     public DbSet<ImportTemplate> ImportTemplates => Set<ImportTemplate>();
+    public DbSet<VoiceClip> VoiceClips => Set<VoiceClip>();
     public DbSet<AppliedMutation> AppliedMutations => Set<AppliedMutation>();
 
     protected override void OnModelCreating(ModelBuilder b)
@@ -34,6 +35,12 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
             e.ToTable("import_templates");
             e.Property(t => t.Mapping).HasColumnType("jsonb");
             e.HasOne<User>().WithMany().HasForeignKey(x => x.UserId);
+        });
+        b.Entity<VoiceClip>(e =>
+        {
+            e.ToTable("voice_clips");
+            e.HasOne<User>().WithMany().HasForeignKey(x => x.UserId);
+            e.HasOne<Route>().WithMany().HasForeignKey(x => x.RouteId);
         });
         b.Entity<AppliedMutation>().ToTable("applied_mutations");
         b.Entity<Stop>(e =>

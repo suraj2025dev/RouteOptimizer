@@ -14,6 +14,8 @@ using RouteOptimizer.Infrastructure.Email;
 using RouteOptimizer.Infrastructure.Geocoding;
 using RouteOptimizer.Infrastructure.Persistence;
 using RouteOptimizer.Infrastructure.Routing;
+using RouteOptimizer.Infrastructure.Voice;
+using RouteOptimizer.Application.Voice;
 
 public static class DependencyInjection
 {
@@ -43,6 +45,12 @@ public static class DependencyInjection
         services.Configure<ValhallaOptions>(config.GetSection("Routing:Valhalla"));
         services.AddHttpClient<ITravelMatrixProvider, ValhallaMatrixProvider>();
         services.AddScoped<IRouteSolver, OrToolsRouteSolver>();
+
+        services.Configure<TranscriptionOptions>(config.GetSection("Voice:Transcription"));
+        services.Configure<VoiceStorageOptions>(config.GetSection("Voice"));
+        services.AddHttpClient<ITranscriber, OpenAiCompatibleTranscriber>(c => c.Timeout = Timeout.InfiniteTimeSpan);
+        services.AddSingleton<IVoiceStorage, FileVoiceStorage>();
+        services.AddScoped<VoiceService>();
 
         services.AddScoped<AuthService>();
         services.AddScoped<SyncService>();

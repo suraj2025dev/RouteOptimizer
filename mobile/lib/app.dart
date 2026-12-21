@@ -11,6 +11,7 @@ import 'features/routes/routes_screen.dart';
 import 'features/settings/settings_screen.dart';
 import 'features/stop_types/stop_types_screen.dart';
 import 'features/stops/stop_editor_screen.dart';
+import 'features/voice/voice_service.dart';
 import 'providers.dart';
 
 final _routerProvider = Provider<GoRouter>((ref) {
@@ -59,7 +60,9 @@ class _RouteOptimizerAppState extends ConsumerState<RouteOptimizerApp> with Widg
   }
 
   void _sync() {
-    if (ref.read(sessionProvider) != null) ref.read(syncEngineProvider).schedule(Duration.zero);
+    if (ref.read(sessionProvider) == null) return;
+    ref.read(syncEngineProvider).schedule(Duration.zero);
+    unawaited(ref.read(voiceServiceProvider).uploadPending());
   }
 
   @override

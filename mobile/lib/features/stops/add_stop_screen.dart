@@ -15,6 +15,7 @@ import '../routes/route_screen.dart';
 import '../routes/routes_screen.dart';
 import 'geocode.dart';
 import 'label_parser.dart';
+import '../voice/dictate_screen.dart';
 
 /// Fast stop entry: type, pick a result, the stop is added and the box is ready for the next address.
 class AddStopScreen extends ConsumerStatefulWidget {
@@ -166,6 +167,11 @@ class _AddStopScreenState extends ConsumerState<AddStopScreen> {
     final current = _type(types);
     return Scaffold(
       appBar: AppBar(title: Text(_added == 0 ? 'Add stops' : 'Add stops ($_added added)'), actions: [
+        IconButton(
+          tooltip: 'Dictate several addresses',
+          onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => DictateScreen(routeId: widget.routeId))),
+          icon: const Icon(Icons.mic_none),
+        ),
         IconButton(
           tooltip: 'Scan a parcel label',
           onPressed: _scanning ? null : _scanLabel,

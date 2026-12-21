@@ -28,6 +28,30 @@ def check(name, cond, detail=""):
 
 def mid(): return str(uuid.uuid4())
 
+def upload(path, fields, filename, content, token):
+    """multipart/form-data POST with one file."""
+    boundary = uuid.uuid4().hex
+    parts = []
+    for k, v in fields.items():
+        parts.append(f'--{boundary}\r\nContent-Disposition: form-data; name="{k}"\r\n\r\n{v}\r\n'.encode())
+    parts.append(f'--{boundary}\r\nContent-Disposition: form-data; name="file"; filename="{filename}"\r\nContent-Type: application/octet-stream\r\n\r\n'.encode() + content + b"\r\n")
+    parts.append(f"--{boundary}--\r\n".encode())
+    req = urllib.request.Request(BASE + path, data=b"".join(parts), method="POST")
+    req.add_header("content-type", f"multipart/form-data; boundary={boundary}")
+    req.add_header("authorization", "Bearer " + token)
+    try:
+        with opener.open(req, timeout=60) as r: return r.status, json.loads(r.read())
+    except urllib.error.HTTPError as e:
+        raw = e.read()
+        try: return e.code, json.loads(raw)
+        except Exception: return e.code, raw.decode(errors="replace")
+
+def get_bytes(path, token):
+    req = urllib.request.Request(BASE + path); req.add_header("authorization", "Bearer " + token)
+    try:
+        with opener.open(req, timeout=20) as r: return r.status, r.read()
+    except urllib.error.HTTPError as e: return e.code, e.read()
+
 print("API:", BASE)
 s, b = call("GET", "/health"); check("health", s == 200 and b["status"] == "ok", b)
 
@@ -133,6 +157,29 @@ opt = {"countryCode": "NP", "start": {"lat": 27.70, "lng": 85.30}, "endMode": "o
 s, b = call("POST", "/v1/optimize", opt, tok)
 check("optimise", s == 200 and len(b["stops"]) == 5 and b["stops"][0]["sequence"] == 0, b)
 s, b = call("POST", "/v1/optimize", dict(opt, stops=[]), tok); check("optimise refuses an empty route", s == 400, b)
+
+# Voice: upload a recording, get text back (when a transcription server is set up), play it back.
+clip, audio = mid(), b"RIFF fake m4a bytes " + os.urandom(2000)
+s, b = upload(f"/v1/voice/{clip}/audio", {"routeId": r2, "durationMs": 4200}, "clip.m4a", audio, tok)
+check("voice upload kept", s == 200 and b["status"] in ("done", "uploaded"), b)
+if os.environ.get("EXPECT_TRANSCRIPT"):
+    check("voice transcribed", b.get("status") == "done" and os.environ["EXPECT_TRANSCRIPT"] in b.get("transcript", ""), b)
+s2, b2 = upload(f"/v1/voice/{clip}/audio", {"routeId": r2, "durationMs": 4200}, "clip.m4a", b"different", tok)
+check("voice re-upload keeps the first recording", s2 == 200 and b2["status"] == b["status"] and b2["transcript"] == b["transcript"], b2)
+s, got = get_bytes(f"/v1/voice/{clip}/audio", tok); check("voice playback returns the audio", s == 200 and got == audio, s)
+s, got = get_bytes(f"/v1/voice/{clip}/audio", other); check("another account cannot play it", s == 404, s)
+s, b = upload(f"/v1/voice/{mid()}/audio", {"routeId": r2, "durationMs": 1}, "clip.exe", b"x", tok); check("voice refuses other file types", s == 400, b)
+s, b = upload(f"/v1/voice/{mid()}/audio", {"routeId": route, "durationMs": 1}, "clip.m4a", b"x", other); check("voice refuses another account's route", s == 400 and b["error"] == "forbidden", b)
+vs = mid()
+s, b = call("POST", "/v1/sync/push", {"mutations": [
+    {"id": mid(), "entity": "stop", "op": "upsert", "entityId": vs, "fields": {"routeId": r2, "sequence": 9, "address": {"line1": "12 King St", "countryCode": "AU"}, "voiceClipId": clip}},
+    {"id": mid(), "entity": "voice_clip", "op": "upsert", "entityId": clip, "fields": {"stopsCreated": True, "status": "pending"}},
+]}, tok)
+check("stops link to their recording", s == 200 and all(x["status"] == "applied" for x in b["results"]), b)
+s, b = call("GET", "/v1/sync/pull?since=0", token=tok)
+vc = [x for x in b["voiceClips"] if x["id"] == clip]
+check("pull returns recordings", vc and vc[0]["hasAudio"] and vc[0]["stopsCreated"] and vc[0]["status"] != "pending" and vc[0]["durationMs"] == 4200, vc)
+check("pull returns the stop's recording link", any(x["id"] == vs and x["voiceClipId"] == clip for x in b["stops"]), "")
 
 s, b = call("POST", "/v1/auth/logout", {"refreshToken": new_refresh}); check("logout", s == 204, b)
 

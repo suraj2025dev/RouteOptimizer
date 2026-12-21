@@ -12,3 +12,4 @@ mobile/android/key.properties
 *.keystore
 deploy/.env
 deploy/secrets/
+backend/src/RouteOptimizer.Api/data/

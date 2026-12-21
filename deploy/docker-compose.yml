@@ -1,4 +1,5 @@
-# The whole server on one VPS: API, PostgreSQL, Caddy (HTTPS) and address search for Nepal and Australia.
+# The whole server on one VPS: API, PostgreSQL, Caddy (HTTPS), address search and road times for Nepal and
+# Australia, and voice-to-text. Plan on 8 GB of RAM and 60 GB of disk.
 # Map tiles come from OpenFreeMap (free, worldwide), so nothing here serves tiles.
 # Start: docker compose up -d --build     (after ./gen-secrets.sh and editing .env)
 services:
@@ -26,6 +27,11 @@ services:
       Jwt__PrivateKeyFile: /run/secrets/jwt_key
       Geocoding__Photon__Endpoints__NP: http://photon-np:2322
       Geocoding__Photon__Endpoints__AU: http://photon-au:2322
+      Routing__Valhalla__Endpoints__NP: http://valhalla-np:8002
+      Routing__Valhalla__Endpoints__AU: http://valhalla-au:8002
+      Voice__StoragePath: /data/voice
+      Voice__Transcription__Endpoint: http://whisper:8000
+    volumes: [voice_data:/data/voice]
     # The connection string is built from the secret at start so the password never sits in .env.
     entrypoint: ["/bin/sh", "-c", "export ConnectionStrings__Db=\"Host=db;Database=routeopt;Username=routeopt;Password=$$(cat /run/secrets/db_password)\"; exec dotnet RouteOptimizer.Api.dll"]
     secrets: [jwt_key, db_password]
@@ -54,6 +60,28 @@ services:
     environment: { COUNTRY_CODE: au, UPDATE_STRATEGY: PARALLEL, UPDATE_INTERVAL: 7d }
     volumes: [photon_au:/photon/photon_data]
 
+  # Road travel times for the optimiser (Valhalla, OpenStreetMap). Each builds its country's road graph on first
+  # start (Nepal: minutes; Australia: about an hour and 4-6 GB of RAM while building). Until then the optimiser
+  # uses straight-line estimates and says so.
+  valhalla-np:
+    image: ghcr.io/nilsnolde/docker-valhalla/valhalla:latest
+    restart: unless-stopped
+    environment: { tile_urls: "https://download.geofabrik.de/asia/nepal-latest.osm.pbf", serve_tiles: "True", build_admins: "False", build_time_zones: "False", build_elevation: "False" }
+    volumes: [valhalla_np:/custom_files]
+
+  valhalla-au:
+    image: ghcr.io/nilsnolde/docker-valhalla/valhalla:latest
+    restart: unless-stopped
+    environment: { tile_urls: "https://download.geofabrik.de/australia-oceania/australia-latest.osm.pbf", serve_tiles: "True", build_admins: "False", build_time_zones: "False", build_elevation: "False" }
+    volumes: [valhalla_au:/custom_files]
+
+  # Voice-to-text (Speaches: faster-whisper with an OpenAI-style API), CPU only. After the first start, download
+  # the model once:  docker compose exec whisper curl -X POST localhost:8000/v1/models/Systran/faster-whisper-small
+  whisper:
+    image: ghcr.io/speaches-ai/speaches:latest-cpu
+    restart: unless-stopped
+    volumes: [whisper_models:/home/ubuntu/.cache/huggingface/hub]
+
 secrets:
   db_password: { file: ./secrets/db_password }
   jwt_key: { file: ./secrets/jwt_key.pem }
@@ -63,3 +91,7 @@ volumes:
   caddy_data:
   photon_np:
   photon_au:
+  valhalla_np:
+  valhalla_au:
+  whisper_models:
+  voice_data:

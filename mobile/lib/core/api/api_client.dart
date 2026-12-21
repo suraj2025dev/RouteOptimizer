@@ -53,9 +53,9 @@ class ApiClient {
       _send(() => _dio.patch(path, data: body, options: _opts(auth)), auth);
 
   /// Uploads one file as multipart field "file". Longer timeout: manifests can be several megabytes.
-  Future<dynamic> postFile(String path, List<int> bytes, String fileName) => _send(
+  Future<dynamic> postFile(String path, List<int> bytes, String fileName, {Map<String, String> fields = const {}}) => _send(
       () => _dio.post(path,
-          data: FormData.fromMap({'file': MultipartFile.fromBytes(bytes, filename: fileName)}),
+          data: FormData.fromMap({...fields, 'file': MultipartFile.fromBytes(bytes, filename: fileName)}),
           options: _opts(true).copyWith(contentType: 'multipart/form-data', sendTimeout: const Duration(minutes: 2), receiveTimeout: const Duration(minutes: 2))),
       true);
 

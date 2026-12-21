@@ -12,6 +12,7 @@ public interface IAppDb
     DbSet<Route> Routes { get; }
     DbSet<Stop> Stops { get; }
     DbSet<ImportTemplate> ImportTemplates { get; }
+    DbSet<VoiceClip> VoiceClips { get; }
     DbSet<AppliedMutation> AppliedMutations { get; }
 
     Task<int> SaveChangesAsync(CancellationToken ct = default);

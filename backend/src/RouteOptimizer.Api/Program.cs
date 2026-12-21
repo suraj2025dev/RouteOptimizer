@@ -71,7 +71,11 @@ if (builder.Configuration.GetValue("Database:MigrateOnStart", true))
     await app.Services.GetRequiredService<MigrationRunner>().RunAsync();
 
 app.UseForwardedHeaders();
-app.UseExceptionHandler(e => e.Run(async ctx =>
+// Expected errors (bad input, sign-in, search down) are answered quietly; only real failures are logged (below).
+app.UseExceptionHandler(new ExceptionHandlerOptions
+{
+    SuppressDiagnosticsCallback = _ => true,
+    ExceptionHandler = async ctx =>
 {
     var ex = ctx.Features.Get<IExceptionHandlerFeature>()?.Error;
     (int status, string code, string message) = ex switch
@@ -84,7 +88,8 @@ app.UseExceptionHandler(e => e.Run(async ctx =>
     if (status == 500) app.Logger.LogError(ex, "Unhandled error on {Path}", ctx.Request.Path);
     ctx.Response.StatusCode = status;
     await ctx.Response.WriteAsJsonAsync(new { error = code, message });
-}));
+},
+});
 app.UseAuthentication();
 app.UseAuthorization();
 app.UseRateLimiter();
@@ -95,6 +100,7 @@ app.MapSync();
 app.MapMaps();
 app.MapOptimize();
 app.MapImport();
+app.MapVoice();
 
 app.Run();
 

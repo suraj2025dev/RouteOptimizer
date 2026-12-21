@@ -7,6 +7,8 @@ RUN dotnet publish backend/src/RouteOptimizer.Api -c Release -o /out
 FROM mcr.microsoft.com/dotnet/aspnet:10.0
 WORKDIR /app
 COPY --from=build /out .
+# The voice volume takes this folder's owner on first use, so the app can write recordings.
+RUN mkdir -p /data/voice && chown app /data/voice
 USER app
 ENV ASPNETCORE_URLS=http://+:8080
 EXPOSE 8080

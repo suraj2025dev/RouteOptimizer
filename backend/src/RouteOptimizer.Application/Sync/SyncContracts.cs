@@ -16,6 +16,7 @@ public sealed record PullResponse(
     List<Dictionary<string, object?>> Routes,
     List<Dictionary<string, object?>> Stops,
     List<Dictionary<string, object?>> ImportTemplates,
+    List<Dictionary<string, object?>> VoiceClips,
     long Cursor,
     bool HasMore);
 
@@ -25,6 +26,7 @@ public static class SyncEntities
     public const string Route = "route";
     public const string Stop = "stop";
     public const string ImportTemplate = "import_template";
+    public const string VoiceClip = "voice_clip";
 }
 
 public static class MutationStatuses
@@ -37,4 +39,12 @@ public static class MutationStatuses
 public sealed class FieldError(string code, string message) : Exception(message)
 {
     public string Code { get; } = code;
+}
+
+public static class VoiceLimits
+{
+    public const int MaxDurationMs = 10 * 60 * 1000;
+    public const long MaxBytes = 15 * 1024 * 1024;
+    public const int MaxTranscript = 20_000;
+    public const int MaxClipsPerRoute = 500;
 }

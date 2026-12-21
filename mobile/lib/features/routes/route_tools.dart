@@ -7,6 +7,7 @@ import '../../data/db/database.dart';
 import '../../providers.dart';
 import '../../widgets/common.dart';
 import '../import/import_screen.dart';
+import '../voice/dictate_screen.dart';
 import 'plan_sheet.dart';
 import 'planning.dart';
 import 'routes_screen.dart';
@@ -52,6 +53,8 @@ class RouteMenu extends ConsumerWidget {
               await _copy(context, ref, unfinished: false);
             case 'carry':
               await _copy(context, ref, unfinished: true);
+            case 'dictate':
+              await Navigator.of(context).push(MaterialPageRoute(builder: (_) => DictateScreen(routeId: route.id)));
             case 'import':
               await Navigator.of(context).push(MaterialPageRoute(builder: (_) => ImportScreen(routeId: route.id)));
           }
@@ -59,6 +62,7 @@ class RouteMenu extends ConsumerWidget {
         itemBuilder: (_) => const [
           PopupMenuItem(value: 'plan', child: ListTile(leading: Icon(Icons.tune), title: Text('Start, end and breaks'))),
           PopupMenuItem(value: 'reverse', child: ListTile(leading: Icon(Icons.swap_vert), title: Text('Reverse order'))),
+          PopupMenuItem(value: 'dictate', child: ListTile(leading: Icon(Icons.mic_none), title: Text('Dictate stops and recordings'))),
           PopupMenuItem(value: 'import', child: ListTile(leading: Icon(Icons.upload_file), title: Text('Import a file or photo'))),
           PopupMenuItem(value: 'copy', child: ListTile(leading: Icon(Icons.copy_all), title: Text('Duplicate route'))),
           PopupMenuItem(value: 'carry', child: ListTile(leading: Icon(Icons.redo), title: Text('Carry over unfinished stops'))),

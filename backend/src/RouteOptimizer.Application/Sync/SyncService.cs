@@ -80,9 +80,10 @@ public sealed class SyncService(IAppDb db, IClock clock)
         var routes = await db.Routes.AsNoTracking().Where(x => x.UserId == userId && x.Version > since).OrderBy(x => x.Version).Take(limit + 1).ToListAsync(ct);
         var stops = await db.Stops.AsNoTracking().Where(x => x.UserId == userId && x.Version > since).OrderBy(x => x.Version).Take(limit + 1).ToListAsync(ct);
         var templates = await db.ImportTemplates.AsNoTracking().Where(x => x.UserId == userId && x.Version > since).OrderBy(x => x.Version).Take(limit + 1).ToListAsync(ct);
+        var clips = await db.VoiceClips.AsNoTracking().Where(x => x.UserId == userId && x.Version > since).OrderBy(x => x.Version).Take(limit + 1).ToListAsync(ct);
 
         // One sequence numbers all tables, so merging by version and cutting at `limit` gives a page with no gaps.
-        var merged = types.Cast<SyncEntity>().Concat(routes).Concat(stops).Concat(templates).OrderBy(x => x.Version).ToList();
+        var merged = types.Cast<SyncEntity>().Concat(routes).Concat(stops).Concat(templates).Concat(clips).OrderBy(x => x.Version).ToList();
         var page = merged.Take(limit).ToList();
         var hasMore = merged.Count > limit;
         var cursor = page.Count > 0 ? page[^1].Version : since;
@@ -92,6 +93,7 @@ public sealed class SyncService(IAppDb db, IClock clock)
             page.OfType<Route>().Select(WireFormat.ToWire).ToList(),
             page.OfType<Stop>().Select(WireFormat.ToWire).ToList(),
             page.OfType<ImportTemplate>().Select(WireFormat.ToWire).ToList(),
+            page.OfType<VoiceClip>().Select(WireFormat.ToWire).ToList(),
             cursor, hasMore);
     }
 
@@ -101,7 +103,8 @@ public sealed class SyncService(IAppDb db, IClock clock)
         var b = await db.Routes.Where(x => x.UserId == userId).MaxAsync(x => (long?)x.Version, ct) ?? 0;
         var c = await db.Stops.Where(x => x.UserId == userId).MaxAsync(x => (long?)x.Version, ct) ?? 0;
         var d = await db.ImportTemplates.Where(x => x.UserId == userId).MaxAsync(x => (long?)x.Version, ct) ?? 0;
-        return new[] { a, b, c, d }.Max();
+        var e = await db.VoiceClips.Where(x => x.UserId == userId).MaxAsync(x => (long?)x.Version, ct) ?? 0;
+        return new[] { a, b, c, d, e }.Max();
     }
 
     private Task<SyncEntity> ApplyAsync(Guid userId, MutationDto m, DateTimeOffset now, CancellationToken ct) => m.Entity switch
@@ -110,6 +113,7 @@ public sealed class SyncService(IAppDb db, IClock clock)
         SyncEntities.Route => ApplyRouteAsync(userId, m, now, ct),
         SyncEntities.Stop => ApplyStopAsync(userId, m, now, ct),
         SyncEntities.ImportTemplate => ApplyImportTemplateAsync(userId, m, now, ct),
+        SyncEntities.VoiceClip => ApplyVoiceClipAsync(userId, m, now, ct),
         _ => throw new FieldError("unknown_entity", $"Unknown entity '{m.Entity}'."),
     };
 
@@ -218,6 +222,8 @@ public sealed class SyncService(IAppDb db, IClock clock)
                 row.Deleted = true; row.UpdatedAt = now;
                 var stops = await db.Stops.Where(s => s.RouteId == row.Id && !s.Deleted).ToListAsync(ct);
                 foreach (var s in stops) { s.Deleted = true; s.UpdatedAt = now; }
+                var clips = await db.VoiceClips.Where(c => c.RouteId == row.Id && !c.Deleted).ToListAsync(ct);
+                foreach (var c in clips) { c.Deleted = true; c.UpdatedAt = now; }
             }
             return row;
         }
@@ -303,11 +309,68 @@ public sealed class SyncService(IAppDb db, IClock clock)
 
     // ---------------- stops ----------------
 
+    // ---------------- voice clips ----------------
+
+    /// <summary>
+    /// Phones create the clip row (route, length) and may edit the transcript or mark its stops created. Status
+    /// and audio are set by the upload endpoint, except that a phone may mark a clip failed (e.g. audio lost).
+    /// </summary>
+    private async Task<SyncEntity> ApplyVoiceClipAsync(Guid userId, MutationDto m, DateTimeOffset now, CancellationToken ct)
+    {
+        CheckOp(m);
+        var row = await FindOwnedAsync(db.VoiceClips, userId, m.EntityId, ct);
+        if (m.Op == "delete")
+        {
+            if (row is null) throw new FieldError("not_found", "Recording not found.");
+            if (!row.Deleted) { row.Deleted = true; row.UpdatedAt = now; }
+            return row;
+        }
+        var f = Fields(m);
+        RejectUnknown(f, ["routeId", "durationMs", "status", "transcript", "stopsCreated"]);
+        if (row is { Deleted: true }) throw new FieldError("deleted", "This recording was deleted.");
+        row ??= await NewVoiceClipAsync(userId, m.EntityId, f.TryGetValue("routeId", out var rid) ? F.Id(rid, "routeId") : null, now, ct);
+        foreach (var (k, v) in f)
+        {
+            switch (k)
+            {
+                case "routeId":
+                    if (F.Id(v, k) != row.RouteId) throw new FieldError("invalid_field", "A recording cannot move to another route.");
+                    break;
+                case "durationMs": row.DurationMs = F.Int(v, k, 0, VoiceLimits.MaxDurationMs); break;
+                case "status":
+                    // The server owns the status; a phone's "pending" for a clip already uploaded is stale and ignored.
+                    var st = F.OneOf(v, k, VoiceStatuses.All);
+                    if (st == VoiceStatuses.Failed && row.Status != VoiceStatuses.Done) row.Status = st;
+                    break;
+                case "transcript": row.Transcript = F.Str(v, k, VoiceLimits.MaxTranscript); break;
+                case "stopsCreated": row.StopsCreated = F.Bool(v, k); break;
+            }
+        }
+        row.UpdatedAt = now;
+        return row;
+    }
+
+    /// <summary>Creates a clip on a route of the caller's. Also used by the audio upload when it arrives first.</summary>
+    public async Task<VoiceClip> NewVoiceClipAsync(Guid userId, Guid id, Guid? routeId, DateTimeOffset now, CancellationToken ct)
+    {
+        if (routeId is not Guid r) throw new FieldError("invalid_field", "routeId is required.");
+        var route = await FindOwnedAsync(db.Routes, userId, r, ct);
+        if (route is null || route.Deleted) throw new FieldError("route_missing", "The route of this recording no longer exists.");
+        if (await db.VoiceClips.CountAsync(c => c.RouteId == r && !c.Deleted, ct) >= VoiceLimits.MaxClipsPerRoute)
+            throw new FieldError("limit", $"A route can have at most {VoiceLimits.MaxClipsPerRoute} recordings.");
+        var row = Create(db.VoiceClips, userId, id, now);
+        row.RouteId = r;
+        return row;
+    }
+
+    /// <summary>The caller's clip, or null if it does not exist. Throws if it belongs to someone else.</summary>
+    public Task<VoiceClip?> FindVoiceClipAsync(Guid userId, Guid id, CancellationToken ct) => FindOwnedAsync(db.VoiceClips, userId, id, ct);
+
     private static readonly string[] StopFields =
     [
         "routeId", "stopTypeId", "sequence", "address", "lat", "lng", "locationStatus", "recipientName", "phone", "notes",
         "accessCode", "referenceNumber", "orderPin", "dwellSeconds", "timeWindows", "packageLongitudinal", "packageSide",
-        "packageLevel", "packageSize", "packageCount", "status", "legSeconds", "legMeters", "legFrom", "zoneId",
+        "packageLevel", "packageSize", "packageCount", "status", "legSeconds", "legMeters", "legFrom", "zoneId", "voiceClipId",
     ];
 
     private async Task<SyncEntity> ApplyStopAsync(Guid userId, MutationDto m, DateTimeOffset now, CancellationToken ct)
@@ -381,6 +444,7 @@ public sealed class SyncService(IAppDb db, IClock clock)
                 case "legMeters": { var x = F.NullableInt(v, k, 0, 10_000_000); setters.Add(s => s.LegMeters = x); break; }
                 case "legFrom": { var x = F.NullableStr(v, k, 40); setters.Add(s => s.LegFrom = x); break; }
                 case "zoneId": { var x = F.NullableId(v, k); setters.Add(s => s.ZoneId = x); break; }
+                case "voiceClipId": { var x = F.NullableId(v, k); setters.Add(s => s.VoiceClipId = x); break; }
             }
         }
 

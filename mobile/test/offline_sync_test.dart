@@ -215,4 +215,23 @@ void main() {
     final n = await b.db.customSelect('SELECT COUNT(*) AS n FROM stops', variables: []).getSingle();
     expect(n.read<int>('n'), 1200);
   }, timeout: const Timeout(Duration(minutes: 3)));
+
+  test('a recording made offline uploads later and reaches the other phone with its text', () async {
+    final route = newId(), clip = newId();
+    a.online = false;
+    await a.store.upsert(Entities.route, route, {'name': 'Voice', 'routeDate': '2026-12-24'});
+    await a.store.upsert(Entities.voiceClip, clip, {'routeId': route, 'durationMs': 3000});
+    await expectLater(a.api.postFile('/v1/voice/$clip/audio', [1, 2, 3], '$clip.m4a', fields: {'routeId': route, 'durationMs': '3000'}),
+        throwsA(isA<OfflineException>()));
+    a.online = true;
+    await a.engine.syncNow(); // the route reaches the server first
+    final res = await a.api.postFile('/v1/voice/$clip/audio', [1, 2, 3], '$clip.m4a', fields: {'routeId': route, 'durationMs': '3000'}) as Map;
+    expect(res['status'], anyOf('done', 'uploaded'));
+    await b.engine.syncNow();
+    final onB = await (b.db.select(b.db.voiceClips)..where((t) => t.id.equals(clip))).getSingle();
+    expect(onB.durationMs, 3000);
+    expect(onB.status, res['status']);
+    expect(onB.transcript, res['transcript']);
+    expect(onB.localPath, isNull); // phone B plays it from the server
+  });
 }

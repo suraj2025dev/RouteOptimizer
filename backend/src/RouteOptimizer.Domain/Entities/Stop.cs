@@ -42,6 +42,8 @@ public class Stop : SyncEntity
     public int? LegMeters { get; set; }
     public string? LegFrom { get; set; }
     public Guid? ZoneId { get; set; }
+    /// <summary>The dictation this stop came from, so the driver can replay it.</summary>
+    public Guid? VoiceClipId { get; set; }
 }
 
 public static class LocationStatuses

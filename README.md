@@ -5,8 +5,8 @@ Built in four milestones from `spoke_route_planner_ai_agent_skills.md`. Countrie
 
 | Milestone | Scope | Status |
 |---|---|---|
-| 1 Foundation | Sign-in, offline sync, automatic light/dark theme, routes, stops, stop types, Package Finder, address search, map pin drop | **done, waiting for your review** |
-| 2 Planning | Voice, camera and file import, route optimiser, time windows, breaks, lasso zones | next |
+| 1 Foundation | Sign-in, offline sync, automatic light/dark theme, routes, stops, stop types, Package Finder, address search, map pin drop | done |
+| 2 Planning | Voice, camera and file import, route optimiser, time windows, breaks, lasso zones | **done, waiting for your review** |
 | 3 On the road | Navigation and hand-off to Google Maps/Waze, delivered/failed with proof, driver-to-driver transfer, 10-stop free plan and Google Play subscriptions | |
 | 4 Release | Emulator tests, signed release bundle, Google Play checklist | |
 
@@ -18,7 +18,10 @@ Google Maps bills per map load, address search and route, so cost grows with eve
 |---|---|---|
 | Map tiles (whole world) | [OpenFreeMap](https://openfreemap.org) (`liberty` and `dark` styles) | free, no key, no limit |
 | Address search, Nepal + Australia | Photon (OpenStreetMap), self-hosted, one container per country | only your server |
-| Road routing for the optimiser (milestone 2) | Valhalla, self-hosted, Nepal + Australia | only your server |
+| Road travel times for the optimiser | Valhalla, self-hosted, Nepal + Australia | only your server |
+| Route optimiser | Google OR-Tools, inside the API | free (open source) |
+| Reading labels and printed lists | Google ML Kit text recognition, on the phone, works offline | free |
+| Voice-to-text | Whisper (Speaches, `faster-whisper-small`), self-hosted, CPU | only your server |
 
 The style URLs come from the server (`/v1/map/config`, setting `Map__LightStyleUrl` / `Map__DarkStyleUrl`), so you can switch tile provider without an app update.
 A VPS with **8 GB RAM and 60 GB disk** fits Photon and Valhalla for both countries.
@@ -39,13 +42,15 @@ Needs the .NET 10 SDK and PostgreSQL 16 or newer.
 ```bash
 createuser -s ro; createdb -O ro ro      # or any database; set ConnectionStrings__Db
 ASPNETCORE_ENVIRONMENT=Development ASPNETCORE_URLS=http://localhost:5080 dotnet run --project backend/src/RouteOptimizer.Api
-python3 deploy/smoke_test.py             # 34 end-to-end checks (BASE_URL=... for another server)
+python3 deploy/smoke_test.py             # 49 end-to-end checks (BASE_URL=... for another server)
 dotnet test backend/RouteOptimizer.slnx  # unit tests
 ROUTEOPT_TEST_PG='Host=localhost;Database=ro_test;Username=ro;Password=ro' dotnet test backend/RouteOptimizer.slnx   # + database concurrency test (THROW-AWAY database)
 ```
 
 In Development, e-mails (confirmation and reset codes) are printed to the log instead of sent, and a throw-away token key is used.
 Address search needs Photon: `docker run -p 2322:2322 -e COUNTRY_CODE=np rtuszik/photon-docker` (and `-p 2323:2322 -e COUNTRY_CODE=au` for Australia).
+Road times need Valhalla on ports 8002 (NP) and 8003 (AU); without it the optimiser uses straight-line estimates and marks times with "~".
+Voice-to-text needs `Voice__Transcription__Endpoint` (e.g. `http://localhost:8000` for Speaches); without it recordings are kept for playback and the driver types the addresses.
 
 ## Run the app
 
@@ -64,7 +69,8 @@ API_BASE_URL=http://localhost:5080 flutter test   # + two-phone offline sync tes
 
 1. A Linux VPS with Docker, a DNS record `api.yourdomain` pointing at it, ports 80 and 443 open.
 2. `cd deploy && ./gen-secrets.sh`, then edit `deploy/.env` (API_DOMAIN and SMTP).
-3. `docker compose up -d --build`. The first start downloads the address search data (Australia takes a while).
+3. `docker compose up -d --build`. The first start downloads the address search data and builds the road graphs (Australia takes about an hour).
+   Then download the voice model once: `docker compose exec whisper curl -X POST localhost:8000/v1/models/Systran/faster-whisper-small`.
 4. `BASE_URL=https://api.yourdomain python3 smoke_test.py`
 5. Build the app with `--dart-define=API_BASE_URL=https://api.yourdomain`.
 
@@ -77,7 +83,21 @@ A download never undoes an edit that is still queued. Refused changes are listed
 Sync runs on every change (after 2 s), every minute, on app start and resume, and when the network returns; the phone beeps
 and vibrates when the connection drops or comes back.
 
-## Milestone 1 limits
+## Milestone 2: planning
+
+- **Optimise** (route screen): best order from the start (GPS or a fixed depot) to an open end, back to start, or a chosen address. Respects arrival windows (several per stop), First / ASAP / Last pins, breaks (length and a time range), dwell time per stop, and lasso **zones** done in order. Late stops are flagged; each stop shows its ETA. Up to 500 stops.
+- **Reverse**, **duplicate a route**, and **carry over** unfinished stops to another day (route ⋮ menu).
+- **Zones**: draw around stops on the map with a finger (lasso), name and order them.
+- **Import**: CSV (read on the phone), Excel and PDF tables (read by the server, nothing kept), or a photo of a printed list. Columns are guessed from the header, can be changed, and the matching is remembered for files with the same columns.
+- **Scan a parcel label** (add-stop screen): reads the address, name, phone and tracking number on the phone, then searches the address.
+- **Dictate**: one recording for many addresses, with "next" between them. Recorded offline too; sent for text when there is signal. The driver checks the list before the stops are added. Recordings stay on the route and play back on any of the driver's phones.
+
+## Limits
+
+- Live traffic is not used (OpenStreetMap routing has no traffic data); drive times are typical times.
+- Label and photo reading is tuned for English (Latin) text. Devanagari labels would need the extra ML Kit model (about 4 MB more app size).
+- Voice-to-text on a CPU takes roughly a quarter of the recording's length with the small model.
+
 
 - The map needs a connection the first time an area is viewed (MapLibre caches what was seen). Downloadable offline map packs come with navigation in milestone 3.
 - Search needs a connection. Offline, the driver can type an address (saved without a position) or drop a pin on cached map.

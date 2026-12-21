@@ -46,6 +46,16 @@ public static class WireFormat
         return d;
     }
 
+    public static Dictionary<string, object?> ToWire(VoiceClip c)
+    {
+        var d = Base(c);
+        d["routeId"] = c.RouteId;
+        if (c.Deleted) return d;
+        d["durationMs"] = c.DurationMs; d["status"] = c.Status; d["transcript"] = c.Transcript;
+        d["stopsCreated"] = c.StopsCreated; d["hasAudio"] = c.AudioPath is not null;
+        return d;
+    }
+
     public static Dictionary<string, object?> ToWire(Stop s)
     {
         var d = Base(s);
@@ -62,7 +72,7 @@ public static class WireFormat
         d["referenceNumber"] = s.ReferenceNumber; d["orderPin"] = s.OrderPin; d["dwellSeconds"] = s.DwellSeconds;
         d["timeWindows"] = s.TimeWindows; d["packageLongitudinal"] = s.PackageLongitudinal; d["packageSide"] = s.PackageSide;
         d["packageLevel"] = s.PackageLevel; d["packageSize"] = s.PackageSize; d["packageCount"] = s.PackageCount; d["status"] = s.Status;
-        d["legSeconds"] = s.LegSeconds; d["legMeters"] = s.LegMeters; d["legFrom"] = s.LegFrom; d["zoneId"] = s.ZoneId;
+        d["legSeconds"] = s.LegSeconds; d["legMeters"] = s.LegMeters; d["legFrom"] = s.LegFrom; d["zoneId"] = s.ZoneId; d["voiceClipId"] = s.VoiceClipId;
         return d;
     }
 }
