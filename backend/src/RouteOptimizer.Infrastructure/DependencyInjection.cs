@@ -35,7 +35,9 @@ public static class DependencyInjection
         services.Configure<SmtpOptions>(config.GetSection("Smtp"));
         if (string.IsNullOrWhiteSpace(config["Smtp:Host"]))
         {
-            if (!development) throw new InvalidOperationException("Smtp:Host must be set outside Development (sign-up and password reset send e-mail).");
+            // Smtp:Disabled=true lets a first deployment run before an e-mail provider is chosen: codes go to the log.
+            if (!development && !config.GetValue<bool>("Smtp:Disabled"))
+                throw new InvalidOperationException("Smtp:Host must be set outside Development (sign-up and password reset send e-mail). Set Smtp__Disabled=true to log codes instead for now.");
             services.AddSingleton<IEmailSender, LogEmailSender>();
         }
         else services.AddSingleton<IEmailSender, SmtpEmailSender>();
