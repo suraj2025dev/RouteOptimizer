@@ -19,6 +19,20 @@ public class Route : SyncEntity
     public string? EndAddress { get; set; }
     /// <summary>"HH:mm" planned start time, or null for "now".</summary>
     public string? StartTime { get; set; }
+
+    /// <summary>JSON list of breaks: [{ id, durationMinutes, windowStart, windowEnd, plannedStart?, afterStopId? }].</summary>
+    public string Breaks { get; set; } = "[]";
+    /// <summary>JSON list of lasso zones: [{ id, name, color, order, polygon: [[lat, lng], ...] }].</summary>
+    public string Zones { get; set; } = "[]";
+    /// <summary>optimized after an optimisation; manual once the driver drags a stop.</summary>
+    public string OrderMode { get; set; } = "manual";
+    public DateTimeOffset? OptimizedAt { get; set; }
+    public int DefaultDwellSeconds { get; set; } = 120;
+    public int? PlanMeters { get; set; }
+    public int? PlanDriveSeconds { get; set; }
+    public bool PlanEstimated { get; set; }
+    /// <summary>The route this one was copied or carried over from.</summary>
+    public Guid? SourceRouteId { get; set; }
 }
 
 public static class RouteStatuses

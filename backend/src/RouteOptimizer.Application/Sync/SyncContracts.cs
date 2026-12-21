@@ -15,6 +15,7 @@ public sealed record PullResponse(
     List<Dictionary<string, object?>> StopTypes,
     List<Dictionary<string, object?>> Routes,
     List<Dictionary<string, object?>> Stops,
+    List<Dictionary<string, object?>> ImportTemplates,
     long Cursor,
     bool HasMore);
 
@@ -23,6 +24,7 @@ public static class SyncEntities
     public const string StopType = "stop_type";
     public const string Route = "route";
     public const string Stop = "stop";
+    public const string ImportTemplate = "import_template";
 }
 
 public static class MutationStatuses

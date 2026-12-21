@@ -14,6 +14,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
     public DbSet<StopType> StopTypes => Set<StopType>();
     public DbSet<Route> Routes => Set<Route>();
     public DbSet<Stop> Stops => Set<Stop>();
+    public DbSet<ImportTemplate> ImportTemplates => Set<ImportTemplate>();
     public DbSet<AppliedMutation> AppliedMutations => Set<AppliedMutation>();
 
     protected override void OnModelCreating(ModelBuilder b)
@@ -22,7 +23,18 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
         b.Entity<RefreshToken>().ToTable("refresh_tokens");
         b.Entity<EmailToken>().ToTable("email_tokens");
         b.Entity<StopType>().ToTable("stop_types");
-        b.Entity<Route>().ToTable("routes");
+        b.Entity<Route>(e =>
+        {
+            e.ToTable("routes");
+            e.Property(r => r.Breaks).HasColumnType("jsonb");
+            e.Property(r => r.Zones).HasColumnType("jsonb");
+        });
+        b.Entity<ImportTemplate>(e =>
+        {
+            e.ToTable("import_templates");
+            e.Property(t => t.Mapping).HasColumnType("jsonb");
+            e.HasOne<User>().WithMany().HasForeignKey(x => x.UserId);
+        });
         b.Entity<AppliedMutation>().ToTable("applied_mutations");
         b.Entity<Stop>(e =>
         {

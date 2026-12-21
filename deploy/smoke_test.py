@@ -113,6 +113,27 @@ s, b = call("GET", "/v1/geocode/search?q=george&country=AU", token=tok)
 check("geocode answers (results, or 503 if Photon is not running)", s in (200, 503), b)
 s, b = call("GET", "/v1/geocode/search?q=x&country=US", token=tok); check("geocode refuses other countries", s == 400, b)
 
+# Milestone 2: breaks/zones/legs sync, import templates, optimiser.
+r2 = mid()
+brk = {"id": mid(), "durationMinutes": 30, "windowStart": "12:00", "windowEnd": "13:00"}
+zone = {"id": mid(), "name": "North", "order": 0, "polygon": [[27.70, 85.30], [27.72, 85.30], [27.72, 85.33]]}
+s, b = call("POST", "/v1/sync/push", {"mutations": [
+    {"id": mid(), "entity": "route", "op": "upsert", "entityId": r2, "fields": {"name": "Plan", "routeDate": "2026-12-23", "breaks": [brk], "zones": [zone], "defaultDwellSeconds": 180}},
+    {"id": mid(), "entity": "route", "op": "upsert", "entityId": r2, "fields": {"breaks": [{"id": mid(), "durationMinutes": 0, "windowStart": "12:00", "windowEnd": "13:00"}]}},
+    {"id": mid(), "entity": "import_template", "op": "upsert", "entityId": mid(), "fields": {"name": "Depot sheet", "signature": "ref|name|address", "mapping": {"referenceNumber": 0, "recipientName": 1, "fullAddress": 2}}},
+    {"id": mid(), "entity": "import_template", "op": "upsert", "entityId": mid(), "fields": {"signature": "x", "mapping": {"password": 0}}},
+]}, tok)
+check("breaks, zones and templates sync", s == 200 and [x["status"] for x in b["results"]] == ["applied", "rejected", "applied", "rejected"], b)
+s, b = call("GET", "/v1/sync/pull?since=0", token=tok)
+rr = [x for x in b["routes"] if x["id"] == r2]
+check("pull returns breaks and zones", rr and rr[0]["breaks"][0]["durationMinutes"] == 30 and rr[0]["zones"][0]["name"] == "North" and rr[0]["defaultDwellSeconds"] == 180, rr)
+check("pull returns import templates", len(b["importTemplates"]) == 1 and b["importTemplates"][0]["mapping"]["fullAddress"] == 2, b["importTemplates"])
+opt = {"countryCode": "NP", "start": {"lat": 27.70, "lng": 85.30}, "endMode": "open", "startSeconds": 8 * 3600, "defaultDwellSeconds": 120,
+       "stops": [{"id": mid(), "lat": 27.70, "lng": 85.30 + i * 0.01, "timeWindows": [], "orderPin": "none"} for i in range(1, 6)], "breaks": [], "zones": []}
+s, b = call("POST", "/v1/optimize", opt, tok)
+check("optimise", s == 200 and len(b["stops"]) == 5 and b["stops"][0]["sequence"] == 0, b)
+s, b = call("POST", "/v1/optimize", dict(opt, stops=[]), tok); check("optimise refuses an empty route", s == 400, b)
+
 s, b = call("POST", "/v1/auth/logout", {"refreshToken": new_refresh}); check("logout", s == 204, b)
 
 print(f"\n{passed} passed, {failed} failed")

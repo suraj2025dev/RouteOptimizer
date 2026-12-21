@@ -51,6 +51,9 @@ builder.Services.AddRateLimiter(o =>
         { PermitLimit = authPerFiveMinutes, Window = TimeSpan.FromMinutes(5), SegmentsPerWindow = 5 }));
     o.AddPolicy("geocode", c => RateLimitPartition.GetTokenBucketLimiter(c.User.FindFirstValue("sub") ?? Ip(c), _ => new TokenBucketRateLimiterOptions
         { TokenLimit = 30, TokensPerPeriod = 5, ReplenishmentPeriod = TimeSpan.FromSeconds(1) }));
+    // Optimising is CPU-heavy: a few per minute per driver is plenty.
+    o.AddPolicy("optimize", c => RateLimitPartition.GetTokenBucketLimiter(c.User.FindFirstValue("sub") ?? Ip(c), _ => new TokenBucketRateLimiterOptions
+        { TokenLimit = 10, TokensPerPeriod = 1, ReplenishmentPeriod = TimeSpan.FromSeconds(10) }));
 });
 
 builder.Services.Configure<ForwardedHeadersOptions>(o =>
@@ -90,6 +93,7 @@ app.MapGet("/health", () => Results.Ok(new { status = "ok" }));
 app.MapAuth();
 app.MapSync();
 app.MapMaps();
+app.MapOptimize();
 
 app.Run();
 

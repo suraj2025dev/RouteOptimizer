@@ -79,9 +79,10 @@ public sealed class SyncService(IAppDb db, IClock clock)
         var types = await db.StopTypes.AsNoTracking().Where(x => x.UserId == userId && x.Version > since).OrderBy(x => x.Version).Take(limit + 1).ToListAsync(ct);
         var routes = await db.Routes.AsNoTracking().Where(x => x.UserId == userId && x.Version > since).OrderBy(x => x.Version).Take(limit + 1).ToListAsync(ct);
         var stops = await db.Stops.AsNoTracking().Where(x => x.UserId == userId && x.Version > since).OrderBy(x => x.Version).Take(limit + 1).ToListAsync(ct);
+        var templates = await db.ImportTemplates.AsNoTracking().Where(x => x.UserId == userId && x.Version > since).OrderBy(x => x.Version).Take(limit + 1).ToListAsync(ct);
 
         // One sequence numbers all tables, so merging by version and cutting at `limit` gives a page with no gaps.
-        var merged = types.Cast<SyncEntity>().Concat(routes).Concat(stops).OrderBy(x => x.Version).ToList();
+        var merged = types.Cast<SyncEntity>().Concat(routes).Concat(stops).Concat(templates).OrderBy(x => x.Version).ToList();
         var page = merged.Take(limit).ToList();
         var hasMore = merged.Count > limit;
         var cursor = page.Count > 0 ? page[^1].Version : since;
@@ -90,6 +91,7 @@ public sealed class SyncService(IAppDb db, IClock clock)
             page.OfType<StopType>().Select(WireFormat.ToWire).ToList(),
             page.OfType<Route>().Select(WireFormat.ToWire).ToList(),
             page.OfType<Stop>().Select(WireFormat.ToWire).ToList(),
+            page.OfType<ImportTemplate>().Select(WireFormat.ToWire).ToList(),
             cursor, hasMore);
     }
 
@@ -98,7 +100,8 @@ public sealed class SyncService(IAppDb db, IClock clock)
         var a = await db.StopTypes.Where(x => x.UserId == userId).MaxAsync(x => (long?)x.Version, ct) ?? 0;
         var b = await db.Routes.Where(x => x.UserId == userId).MaxAsync(x => (long?)x.Version, ct) ?? 0;
         var c = await db.Stops.Where(x => x.UserId == userId).MaxAsync(x => (long?)x.Version, ct) ?? 0;
-        return Math.Max(a, Math.Max(b, c));
+        var d = await db.ImportTemplates.Where(x => x.UserId == userId).MaxAsync(x => (long?)x.Version, ct) ?? 0;
+        return new[] { a, b, c, d }.Max();
     }
 
     private Task<SyncEntity> ApplyAsync(Guid userId, MutationDto m, DateTimeOffset now, CancellationToken ct) => m.Entity switch
@@ -106,6 +109,7 @@ public sealed class SyncService(IAppDb db, IClock clock)
         SyncEntities.StopType => ApplyStopTypeAsync(userId, m, now, ct),
         SyncEntities.Route => ApplyRouteAsync(userId, m, now, ct),
         SyncEntities.Stop => ApplyStopAsync(userId, m, now, ct),
+        SyncEntities.ImportTemplate => ApplyImportTemplateAsync(userId, m, now, ct),
         _ => throw new FieldError("unknown_entity", $"Unknown entity '{m.Entity}'."),
     };
 
@@ -197,7 +201,10 @@ public sealed class SyncService(IAppDb db, IClock clock)
     // ---------------- routes ----------------
 
     private static readonly string[] RouteFields =
-        ["name", "routeDate", "status", "notes", "startMode", "startLat", "startLng", "startAddress", "endMode", "endLat", "endLng", "endAddress", "startTime"];
+        [
+        "name", "routeDate", "status", "notes", "startMode", "startLat", "startLng", "startAddress", "endMode", "endLat", "endLng", "endAddress", "startTime",
+        "breaks", "zones", "orderMode", "optimizedAt", "defaultDwellSeconds", "planMeters", "planDriveSeconds", "planEstimated", "sourceRouteId",
+    ];
 
     private async Task<SyncEntity> ApplyRouteAsync(Guid userId, MutationDto m, DateTimeOffset now, CancellationToken ct)
     {
@@ -241,6 +248,53 @@ public sealed class SyncService(IAppDb db, IClock clock)
                 case "endLng": row.EndLng = F.Coord(v, k, 180); break;
                 case "endAddress": row.EndAddress = F.NullableStr(v, k, 300); break;
                 case "startTime": row.StartTime = F.Time(v, k); break;
+                case "breaks": row.Breaks = F.Breaks(v, k); break;
+                case "zones": row.Zones = F.Zones(v, k); break;
+                case "orderMode": row.OrderMode = F.OneOf(v, k, ["manual", "optimized"]); break;
+                case "optimizedAt": row.OptimizedAt = F.Timestamp(v, k); break;
+                case "defaultDwellSeconds": row.DefaultDwellSeconds = F.Int(v, k, 0, 4 * 3600); break;
+                case "planMeters": row.PlanMeters = F.NullableInt(v, k, 0, 50_000_000); break;
+                case "planDriveSeconds": row.PlanDriveSeconds = F.NullableInt(v, k, 0, 30 * 86_400); break;
+                case "planEstimated": row.PlanEstimated = F.Bool(v, k); break;
+                case "sourceRouteId": row.SourceRouteId = F.NullableId(v, k); break;
+            }
+        }
+        row.UpdatedAt = now;
+        return row;
+    }
+
+    // ---------------- import templates ----------------
+
+    public static readonly string[] ImportableStopFields =
+        ["line1", "line2", "locality", "city", "region", "postcode", "fullAddress", "recipientName", "phone", "notes", "referenceNumber", "packageCount", "timeWindow", "lat", "lng"];
+
+    private async Task<SyncEntity> ApplyImportTemplateAsync(Guid userId, MutationDto m, DateTimeOffset now, CancellationToken ct)
+    {
+        CheckOp(m);
+        var row = await FindOwnedAsync(db.ImportTemplates, userId, m.EntityId, ct);
+        if (m.Op == "delete")
+        {
+            if (row is null) throw new FieldError("not_found", "Import template not found.");
+            if (!row.Deleted) { row.Deleted = true; row.UpdatedAt = now; }
+            return row;
+        }
+        var f = Fields(m);
+        RejectUnknown(f, ["name", "signature", "mapping", "headerRow"]);
+        if (row is { Deleted: true }) throw new FieldError("deleted", "This import template was deleted.");
+        if (row is null)
+        {
+            if (!f.ContainsKey("signature") || !f.ContainsKey("mapping")) throw new FieldError("invalid_field", "signature and mapping are required.");
+            if (await db.ImportTemplates.CountAsync(t => t.UserId == userId && !t.Deleted, ct) >= 100) throw new FieldError("limit", "At most 100 import templates.");
+            row = Create(db.ImportTemplates, userId, m.EntityId, now);
+        }
+        foreach (var (k, v) in f)
+        {
+            switch (k)
+            {
+                case "name": row.Name = F.Str(v, k, 80); break;
+                case "signature": row.Signature = F.Str(v, k, 2000, required: true); break;
+                case "mapping": row.Mapping = F.Mapping(v, k, ImportableStopFields); break;
+                case "headerRow": row.HeaderRow = F.Int(v, k, 0, 50); break;
             }
         }
         row.UpdatedAt = now;
@@ -253,7 +307,7 @@ public sealed class SyncService(IAppDb db, IClock clock)
     [
         "routeId", "stopTypeId", "sequence", "address", "lat", "lng", "locationStatus", "recipientName", "phone", "notes",
         "accessCode", "referenceNumber", "orderPin", "dwellSeconds", "timeWindows", "packageLongitudinal", "packageSide",
-        "packageLevel", "packageSize", "packageCount", "status",
+        "packageLevel", "packageSize", "packageCount", "status", "legSeconds", "legMeters", "legFrom", "zoneId",
     ];
 
     private async Task<SyncEntity> ApplyStopAsync(Guid userId, MutationDto m, DateTimeOffset now, CancellationToken ct)
@@ -323,6 +377,10 @@ public sealed class SyncService(IAppDb db, IClock clock)
                 case "packageSize": { var x = F.OneOf(v, k, PackageSlots.Size); setters.Add(s => s.PackageSize = x); break; }
                 case "packageCount": { var x = F.Int(v, k, 1, 999); setters.Add(s => s.PackageCount = x); break; }
                 case "status": { var x = F.OneOf(v, k, StopStatuses.All); setters.Add(s => s.Status = x); break; }
+                case "legSeconds": { var x = F.NullableInt(v, k, 0, 3 * 86_400); setters.Add(s => s.LegSeconds = x); break; }
+                case "legMeters": { var x = F.NullableInt(v, k, 0, 10_000_000); setters.Add(s => s.LegMeters = x); break; }
+                case "legFrom": { var x = F.NullableStr(v, k, 40); setters.Add(s => s.LegFrom = x); break; }
+                case "zoneId": { var x = F.NullableId(v, k); setters.Add(s => s.ZoneId = x); break; }
             }
         }
 

@@ -35,6 +35,13 @@ public class Stop : SyncEntity
 
     /// <summary>pending, delivered or failed (delivery flow arrives in milestone 3).</summary>
     public string Status { get; set; } = StopStatuses.Pending;
+
+    /// <summary>Road time and distance to this stop from <see cref="LegFrom"/> ("start" or the previous stop's id),
+    /// saved by the optimiser so the phone can show ETAs offline. If the stop before it changes, the app estimates.</summary>
+    public int? LegSeconds { get; set; }
+    public int? LegMeters { get; set; }
+    public string? LegFrom { get; set; }
+    public Guid? ZoneId { get; set; }
 }
 
 public static class LocationStatuses

@@ -1,5 +1,6 @@
 namespace RouteOptimizer.Application.Sync;
 
+using System.Text.Json;
 using RouteOptimizer.Domain.Entities;
 
 /// <summary>How synced rows look on the wire (camelCase, the same names the app's local database uses).</summary>
@@ -29,6 +30,19 @@ public static class WireFormat
         d["startMode"] = r.StartMode; d["startLat"] = r.StartLat; d["startLng"] = r.StartLng; d["startAddress"] = r.StartAddress;
         d["endMode"] = r.EndMode; d["endLat"] = r.EndLat; d["endLng"] = r.EndLng; d["endAddress"] = r.EndAddress;
         d["startTime"] = r.StartTime;
+        d["breaks"] = JsonDocument.Parse(r.Breaks).RootElement.Clone();
+        d["zones"] = JsonDocument.Parse(r.Zones).RootElement.Clone();
+        d["orderMode"] = r.OrderMode; d["optimizedAt"] = r.OptimizedAt; d["defaultDwellSeconds"] = r.DefaultDwellSeconds;
+        d["planMeters"] = r.PlanMeters; d["planDriveSeconds"] = r.PlanDriveSeconds; d["planEstimated"] = r.PlanEstimated;
+        d["sourceRouteId"] = r.SourceRouteId;
+        return d;
+    }
+
+    public static Dictionary<string, object?> ToWire(ImportTemplate t)
+    {
+        var d = Base(t);
+        if (t.Deleted) return d;
+        d["name"] = t.Name; d["signature"] = t.Signature; d["mapping"] = JsonDocument.Parse(t.Mapping).RootElement.Clone(); d["headerRow"] = t.HeaderRow;
         return d;
     }
 
@@ -48,6 +62,7 @@ public static class WireFormat
         d["referenceNumber"] = s.ReferenceNumber; d["orderPin"] = s.OrderPin; d["dwellSeconds"] = s.DwellSeconds;
         d["timeWindows"] = s.TimeWindows; d["packageLongitudinal"] = s.PackageLongitudinal; d["packageSide"] = s.PackageSide;
         d["packageLevel"] = s.PackageLevel; d["packageSize"] = s.PackageSize; d["packageCount"] = s.PackageCount; d["status"] = s.Status;
+        d["legSeconds"] = s.LegSeconds; d["legMeters"] = s.LegMeters; d["legFrom"] = s.LegFrom; d["zoneId"] = s.ZoneId;
         return d;
     }
 }

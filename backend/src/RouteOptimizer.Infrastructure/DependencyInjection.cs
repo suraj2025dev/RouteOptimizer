@@ -7,11 +7,13 @@ using Npgsql;
 using RouteOptimizer.Application.Auth;
 using RouteOptimizer.Application.Common;
 using RouteOptimizer.Application.Geocoding;
+using RouteOptimizer.Application.Optimization;
 using RouteOptimizer.Application.Sync;
 using RouteOptimizer.Infrastructure.Auth;
 using RouteOptimizer.Infrastructure.Email;
 using RouteOptimizer.Infrastructure.Geocoding;
 using RouteOptimizer.Infrastructure.Persistence;
+using RouteOptimizer.Infrastructure.Routing;
 
 public static class DependencyInjection
 {
@@ -37,6 +39,10 @@ public static class DependencyInjection
 
         services.Configure<PhotonOptions>(config.GetSection("Geocoding:Photon"));
         services.AddHttpClient<IGeocoder, PhotonGeocoder>();
+
+        services.Configure<ValhallaOptions>(config.GetSection("Routing:Valhalla"));
+        services.AddHttpClient<ITravelMatrixProvider, ValhallaMatrixProvider>();
+        services.AddScoped<IRouteSolver, OrToolsRouteSolver>();
 
         services.AddScoped<AuthService>();
         services.AddScoped<SyncService>();

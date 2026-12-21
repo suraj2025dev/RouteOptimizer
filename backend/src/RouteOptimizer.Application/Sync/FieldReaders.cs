@@ -112,6 +112,83 @@ internal static partial class FieldReaders
         };
     }
 
+    public static bool Bool(JsonElement v, string field) =>
+        v.ValueKind switch { JsonValueKind.True => true, JsonValueKind.False => false, _ => throw Bad(field, "must be true or false") };
+
+    public static DateTimeOffset? Timestamp(JsonElement v, string field)
+    {
+        if (v.ValueKind == JsonValueKind.Null) return null;
+        if (v.ValueKind != JsonValueKind.String || !DateTimeOffset.TryParse(v.GetString(), CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var t))
+            throw Bad(field, "must be a timestamp");
+        return t.ToUniversalTime();
+    }
+
+    /// <summary>Route breaks: at most 8, each with an id, 1-240 minutes and a window. Returns compact JSON.</summary>
+    public static string Breaks(JsonElement v, string field)
+    {
+        if (v.ValueKind != JsonValueKind.Array) throw Bad(field, "must be a list");
+        if (v.GetArrayLength() > 8) throw Bad(field, "has more than 8 breaks");
+        var list = new List<Dictionary<string, object?>>();
+        foreach (var b in v.EnumerateArray())
+        {
+            if (b.ValueKind != JsonValueKind.Object) throw Bad(field, "items must be objects");
+            JsonElement P(string n) => b.TryGetProperty(n, out var x) ? x : default;
+            var id = Id(P("id"), $"{field}.id");
+            var mins = Int(P("durationMinutes"), $"{field}.durationMinutes", 1, 240);
+            var ws = Time(P("windowStart"), $"{field}.windowStart") ?? throw Bad(field, "needs windowStart");
+            var we = Time(P("windowEnd"), $"{field}.windowEnd") ?? throw Bad(field, "needs windowEnd");
+            if (string.CompareOrdinal(we, ws) < 0) throw Bad(field, "window must end after it starts");
+            var d = new Dictionary<string, object?> { ["id"] = id, ["durationMinutes"] = mins, ["windowStart"] = ws, ["windowEnd"] = we };
+            if (P("plannedStart").ValueKind == JsonValueKind.Number) d["plannedStart"] = Int(P("plannedStart"), $"{field}.plannedStart", 0, 3 * 86_400);
+            if (P("afterStopId").ValueKind == JsonValueKind.String) d["afterStopId"] = Id(P("afterStopId"), $"{field}.afterStopId");
+            list.Add(d);
+        }
+        return JsonSerializer.Serialize(list);
+    }
+
+    /// <summary>Lasso zones: at most 20, each a loop of 3-500 [lat, lng] points. Returns compact JSON.</summary>
+    public static string Zones(JsonElement v, string field)
+    {
+        if (v.ValueKind != JsonValueKind.Array) throw Bad(field, "must be a list");
+        if (v.GetArrayLength() > 20) throw Bad(field, "has more than 20 zones");
+        var list = new List<Dictionary<string, object?>>();
+        foreach (var z in v.EnumerateArray())
+        {
+            if (z.ValueKind != JsonValueKind.Object) throw Bad(field, "items must be objects");
+            JsonElement P(string n) => z.TryGetProperty(n, out var x) ? x : default;
+            var poly = P("polygon");
+            if (poly.ValueKind != JsonValueKind.Array || poly.GetArrayLength() is < 3 or > 500) throw Bad(field, "polygon must have 3 to 500 points");
+            var pts = new List<double[]>();
+            foreach (var pt in poly.EnumerateArray())
+            {
+                if (pt.ValueKind != JsonValueKind.Array || pt.GetArrayLength() != 2) throw Bad(field, "points must be [lat, lng]");
+                pts.Add([Coord(pt[0], $"{field}.lat", 90) ?? 0, Coord(pt[1], $"{field}.lng", 180) ?? 0]);
+            }
+            list.Add(new Dictionary<string, object?>
+            {
+                ["id"] = Id(P("id"), $"{field}.id"),
+                ["name"] = Str(P("name"), $"{field}.name", 40),
+                ["color"] = P("color").ValueKind == JsonValueKind.String ? Color(P("color"), $"{field}.color") : "#8E24AA",
+                ["order"] = Int(P("order"), $"{field}.order", 0, 1000),
+                ["polygon"] = pts,
+            });
+        }
+        return JsonSerializer.Serialize(list);
+    }
+
+    /// <summary>Import mapping: stop field → column index (0-99).</summary>
+    public static string Mapping(JsonElement v, string field, string[] allowedKeys)
+    {
+        if (v.ValueKind != JsonValueKind.Object) throw Bad(field, "must be an object");
+        var d = new Dictionary<string, int>();
+        foreach (var p in v.EnumerateObject())
+        {
+            if (!allowedKeys.Contains(p.Name)) throw Bad(field, $"has unknown key {p.Name}");
+            d[p.Name] = Int(p.Value, $"{field}.{p.Name}", 0, 99);
+        }
+        return JsonSerializer.Serialize(d);
+    }
+
     public static FieldError Bad(string field, string what) => new("invalid_field", $"{field} {what}.");
 
     [GeneratedRegex(@"^([01]\d|2[0-3]):[0-5]\d$")] private static partial Regex TimeRe();

@@ -11,6 +11,7 @@ public interface IAppDb
     DbSet<StopType> StopTypes { get; }
     DbSet<Route> Routes { get; }
     DbSet<Stop> Stops { get; }
+    DbSet<ImportTemplate> ImportTemplates { get; }
     DbSet<AppliedMutation> AppliedMutations { get; }
 
     Task<int> SaveChangesAsync(CancellationToken ct = default);
