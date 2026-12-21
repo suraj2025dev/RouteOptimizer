@@ -50,6 +50,10 @@ dependencies:
   collection: ^1.19.1
   url_launcher: ^6.3.3
   meta: ^1.19.0
+  file_picker: ^13.6.3
+  csv: ^8.1.0
+  google_mlkit_text_recognition: ^1.0.3
+  image_picker: ^1.2.4
 
 dev_dependencies:
   flutter_test:

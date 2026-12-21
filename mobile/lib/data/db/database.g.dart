@@ -959,6 +959,108 @@ class $RoutesTable extends Routes with TableInfo<$RoutesTable, RouteRow> {
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _breaksMeta = const VerificationMeta('breaks');
+  @override
+  late final GeneratedColumn<String> breaks = GeneratedColumn<String>(
+    'breaks',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('[]'),
+  );
+  static const VerificationMeta _zonesMeta = const VerificationMeta('zones');
+  @override
+  late final GeneratedColumn<String> zones = GeneratedColumn<String>(
+    'zones',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('[]'),
+  );
+  static const VerificationMeta _orderModeMeta = const VerificationMeta(
+    'orderMode',
+  );
+  @override
+  late final GeneratedColumn<String> orderMode = GeneratedColumn<String>(
+    'order_mode',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('manual'),
+  );
+  static const VerificationMeta _optimizedAtMeta = const VerificationMeta(
+    'optimizedAt',
+  );
+  @override
+  late final GeneratedColumn<String> optimizedAt = GeneratedColumn<String>(
+    'optimized_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _defaultDwellSecondsMeta =
+      const VerificationMeta('defaultDwellSeconds');
+  @override
+  late final GeneratedColumn<int> defaultDwellSeconds = GeneratedColumn<int>(
+    'default_dwell_seconds',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(120),
+  );
+  static const VerificationMeta _planMetersMeta = const VerificationMeta(
+    'planMeters',
+  );
+  @override
+  late final GeneratedColumn<int> planMeters = GeneratedColumn<int>(
+    'plan_meters',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _planDriveSecondsMeta = const VerificationMeta(
+    'planDriveSeconds',
+  );
+  @override
+  late final GeneratedColumn<int> planDriveSeconds = GeneratedColumn<int>(
+    'plan_drive_seconds',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _planEstimatedMeta = const VerificationMeta(
+    'planEstimated',
+  );
+  @override
+  late final GeneratedColumn<bool> planEstimated = GeneratedColumn<bool>(
+    'plan_estimated',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("plan_estimated" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _sourceRouteIdMeta = const VerificationMeta(
+    'sourceRouteId',
+  );
+  @override
+  late final GeneratedColumn<String> sourceRouteId = GeneratedColumn<String>(
+    'source_route_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -978,6 +1080,15 @@ class $RoutesTable extends Routes with TableInfo<$RoutesTable, RouteRow> {
     endLng,
     endAddress,
     startTime,
+    breaks,
+    zones,
+    orderMode,
+    optimizedAt,
+    defaultDwellSeconds,
+    planMeters,
+    planDriveSeconds,
+    planEstimated,
+    sourceRouteId,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -1103,6 +1214,75 @@ class $RoutesTable extends Routes with TableInfo<$RoutesTable, RouteRow> {
         startTime.isAcceptableOrUnknown(data['start_time']!, _startTimeMeta),
       );
     }
+    if (data.containsKey('breaks')) {
+      context.handle(
+        _breaksMeta,
+        breaks.isAcceptableOrUnknown(data['breaks']!, _breaksMeta),
+      );
+    }
+    if (data.containsKey('zones')) {
+      context.handle(
+        _zonesMeta,
+        zones.isAcceptableOrUnknown(data['zones']!, _zonesMeta),
+      );
+    }
+    if (data.containsKey('order_mode')) {
+      context.handle(
+        _orderModeMeta,
+        orderMode.isAcceptableOrUnknown(data['order_mode']!, _orderModeMeta),
+      );
+    }
+    if (data.containsKey('optimized_at')) {
+      context.handle(
+        _optimizedAtMeta,
+        optimizedAt.isAcceptableOrUnknown(
+          data['optimized_at']!,
+          _optimizedAtMeta,
+        ),
+      );
+    }
+    if (data.containsKey('default_dwell_seconds')) {
+      context.handle(
+        _defaultDwellSecondsMeta,
+        defaultDwellSeconds.isAcceptableOrUnknown(
+          data['default_dwell_seconds']!,
+          _defaultDwellSecondsMeta,
+        ),
+      );
+    }
+    if (data.containsKey('plan_meters')) {
+      context.handle(
+        _planMetersMeta,
+        planMeters.isAcceptableOrUnknown(data['plan_meters']!, _planMetersMeta),
+      );
+    }
+    if (data.containsKey('plan_drive_seconds')) {
+      context.handle(
+        _planDriveSecondsMeta,
+        planDriveSeconds.isAcceptableOrUnknown(
+          data['plan_drive_seconds']!,
+          _planDriveSecondsMeta,
+        ),
+      );
+    }
+    if (data.containsKey('plan_estimated')) {
+      context.handle(
+        _planEstimatedMeta,
+        planEstimated.isAcceptableOrUnknown(
+          data['plan_estimated']!,
+          _planEstimatedMeta,
+        ),
+      );
+    }
+    if (data.containsKey('source_route_id')) {
+      context.handle(
+        _sourceRouteIdMeta,
+        sourceRouteId.isAcceptableOrUnknown(
+          data['source_route_id']!,
+          _sourceRouteIdMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -1180,6 +1360,42 @@ class $RoutesTable extends Routes with TableInfo<$RoutesTable, RouteRow> {
         DriftSqlType.string,
         data['${effectivePrefix}start_time'],
       ),
+      breaks: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}breaks'],
+      )!,
+      zones: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}zones'],
+      )!,
+      orderMode: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}order_mode'],
+      )!,
+      optimizedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}optimized_at'],
+      ),
+      defaultDwellSeconds: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}default_dwell_seconds'],
+      )!,
+      planMeters: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}plan_meters'],
+      ),
+      planDriveSeconds: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}plan_drive_seconds'],
+      ),
+      planEstimated: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}plan_estimated'],
+      )!,
+      sourceRouteId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}source_route_id'],
+      ),
     );
   }
 
@@ -1207,6 +1423,19 @@ class RouteRow extends DataClass implements Insertable<RouteRow> {
   final double? endLng;
   final String? endAddress;
   final String? startTime;
+
+  /// JSON list: [{id, durationMinutes, windowStart, windowEnd, plannedStart?, afterStopId?}]
+  final String breaks;
+
+  /// JSON list: [{id, name, color, order, polygon: [[lat, lng], ...]}]
+  final String zones;
+  final String orderMode;
+  final String? optimizedAt;
+  final int defaultDwellSeconds;
+  final int? planMeters;
+  final int? planDriveSeconds;
+  final bool planEstimated;
+  final String? sourceRouteId;
   const RouteRow({
     required this.id,
     required this.version,
@@ -1225,6 +1454,15 @@ class RouteRow extends DataClass implements Insertable<RouteRow> {
     this.endLng,
     this.endAddress,
     this.startTime,
+    required this.breaks,
+    required this.zones,
+    required this.orderMode,
+    this.optimizedAt,
+    required this.defaultDwellSeconds,
+    this.planMeters,
+    this.planDriveSeconds,
+    required this.planEstimated,
+    this.sourceRouteId,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -1259,6 +1497,23 @@ class RouteRow extends DataClass implements Insertable<RouteRow> {
     }
     if (!nullToAbsent || startTime != null) {
       map['start_time'] = Variable<String>(startTime);
+    }
+    map['breaks'] = Variable<String>(breaks);
+    map['zones'] = Variable<String>(zones);
+    map['order_mode'] = Variable<String>(orderMode);
+    if (!nullToAbsent || optimizedAt != null) {
+      map['optimized_at'] = Variable<String>(optimizedAt);
+    }
+    map['default_dwell_seconds'] = Variable<int>(defaultDwellSeconds);
+    if (!nullToAbsent || planMeters != null) {
+      map['plan_meters'] = Variable<int>(planMeters);
+    }
+    if (!nullToAbsent || planDriveSeconds != null) {
+      map['plan_drive_seconds'] = Variable<int>(planDriveSeconds);
+    }
+    map['plan_estimated'] = Variable<bool>(planEstimated);
+    if (!nullToAbsent || sourceRouteId != null) {
+      map['source_route_id'] = Variable<String>(sourceRouteId);
     }
     return map;
   }
@@ -1296,6 +1551,23 @@ class RouteRow extends DataClass implements Insertable<RouteRow> {
       startTime: startTime == null && nullToAbsent
           ? const Value.absent()
           : Value(startTime),
+      breaks: Value(breaks),
+      zones: Value(zones),
+      orderMode: Value(orderMode),
+      optimizedAt: optimizedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(optimizedAt),
+      defaultDwellSeconds: Value(defaultDwellSeconds),
+      planMeters: planMeters == null && nullToAbsent
+          ? const Value.absent()
+          : Value(planMeters),
+      planDriveSeconds: planDriveSeconds == null && nullToAbsent
+          ? const Value.absent()
+          : Value(planDriveSeconds),
+      planEstimated: Value(planEstimated),
+      sourceRouteId: sourceRouteId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(sourceRouteId),
     );
   }
 
@@ -1322,6 +1594,17 @@ class RouteRow extends DataClass implements Insertable<RouteRow> {
       endLng: serializer.fromJson<double?>(json['endLng']),
       endAddress: serializer.fromJson<String?>(json['endAddress']),
       startTime: serializer.fromJson<String?>(json['startTime']),
+      breaks: serializer.fromJson<String>(json['breaks']),
+      zones: serializer.fromJson<String>(json['zones']),
+      orderMode: serializer.fromJson<String>(json['orderMode']),
+      optimizedAt: serializer.fromJson<String?>(json['optimizedAt']),
+      defaultDwellSeconds: serializer.fromJson<int>(
+        json['defaultDwellSeconds'],
+      ),
+      planMeters: serializer.fromJson<int?>(json['planMeters']),
+      planDriveSeconds: serializer.fromJson<int?>(json['planDriveSeconds']),
+      planEstimated: serializer.fromJson<bool>(json['planEstimated']),
+      sourceRouteId: serializer.fromJson<String?>(json['sourceRouteId']),
     );
   }
   @override
@@ -1345,6 +1628,15 @@ class RouteRow extends DataClass implements Insertable<RouteRow> {
       'endLng': serializer.toJson<double?>(endLng),
       'endAddress': serializer.toJson<String?>(endAddress),
       'startTime': serializer.toJson<String?>(startTime),
+      'breaks': serializer.toJson<String>(breaks),
+      'zones': serializer.toJson<String>(zones),
+      'orderMode': serializer.toJson<String>(orderMode),
+      'optimizedAt': serializer.toJson<String?>(optimizedAt),
+      'defaultDwellSeconds': serializer.toJson<int>(defaultDwellSeconds),
+      'planMeters': serializer.toJson<int?>(planMeters),
+      'planDriveSeconds': serializer.toJson<int?>(planDriveSeconds),
+      'planEstimated': serializer.toJson<bool>(planEstimated),
+      'sourceRouteId': serializer.toJson<String?>(sourceRouteId),
     };
   }
 
@@ -1366,6 +1658,15 @@ class RouteRow extends DataClass implements Insertable<RouteRow> {
     Value<double?> endLng = const Value.absent(),
     Value<String?> endAddress = const Value.absent(),
     Value<String?> startTime = const Value.absent(),
+    String? breaks,
+    String? zones,
+    String? orderMode,
+    Value<String?> optimizedAt = const Value.absent(),
+    int? defaultDwellSeconds,
+    Value<int?> planMeters = const Value.absent(),
+    Value<int?> planDriveSeconds = const Value.absent(),
+    bool? planEstimated,
+    Value<String?> sourceRouteId = const Value.absent(),
   }) => RouteRow(
     id: id ?? this.id,
     version: version ?? this.version,
@@ -1384,6 +1685,19 @@ class RouteRow extends DataClass implements Insertable<RouteRow> {
     endLng: endLng.present ? endLng.value : this.endLng,
     endAddress: endAddress.present ? endAddress.value : this.endAddress,
     startTime: startTime.present ? startTime.value : this.startTime,
+    breaks: breaks ?? this.breaks,
+    zones: zones ?? this.zones,
+    orderMode: orderMode ?? this.orderMode,
+    optimizedAt: optimizedAt.present ? optimizedAt.value : this.optimizedAt,
+    defaultDwellSeconds: defaultDwellSeconds ?? this.defaultDwellSeconds,
+    planMeters: planMeters.present ? planMeters.value : this.planMeters,
+    planDriveSeconds: planDriveSeconds.present
+        ? planDriveSeconds.value
+        : this.planDriveSeconds,
+    planEstimated: planEstimated ?? this.planEstimated,
+    sourceRouteId: sourceRouteId.present
+        ? sourceRouteId.value
+        : this.sourceRouteId,
   );
   RouteRow copyWithCompanion(RoutesCompanion data) {
     return RouteRow(
@@ -1408,6 +1722,27 @@ class RouteRow extends DataClass implements Insertable<RouteRow> {
           ? data.endAddress.value
           : this.endAddress,
       startTime: data.startTime.present ? data.startTime.value : this.startTime,
+      breaks: data.breaks.present ? data.breaks.value : this.breaks,
+      zones: data.zones.present ? data.zones.value : this.zones,
+      orderMode: data.orderMode.present ? data.orderMode.value : this.orderMode,
+      optimizedAt: data.optimizedAt.present
+          ? data.optimizedAt.value
+          : this.optimizedAt,
+      defaultDwellSeconds: data.defaultDwellSeconds.present
+          ? data.defaultDwellSeconds.value
+          : this.defaultDwellSeconds,
+      planMeters: data.planMeters.present
+          ? data.planMeters.value
+          : this.planMeters,
+      planDriveSeconds: data.planDriveSeconds.present
+          ? data.planDriveSeconds.value
+          : this.planDriveSeconds,
+      planEstimated: data.planEstimated.present
+          ? data.planEstimated.value
+          : this.planEstimated,
+      sourceRouteId: data.sourceRouteId.present
+          ? data.sourceRouteId.value
+          : this.sourceRouteId,
     );
   }
 
@@ -1430,13 +1765,22 @@ class RouteRow extends DataClass implements Insertable<RouteRow> {
           ..write('endLat: $endLat, ')
           ..write('endLng: $endLng, ')
           ..write('endAddress: $endAddress, ')
-          ..write('startTime: $startTime')
+          ..write('startTime: $startTime, ')
+          ..write('breaks: $breaks, ')
+          ..write('zones: $zones, ')
+          ..write('orderMode: $orderMode, ')
+          ..write('optimizedAt: $optimizedAt, ')
+          ..write('defaultDwellSeconds: $defaultDwellSeconds, ')
+          ..write('planMeters: $planMeters, ')
+          ..write('planDriveSeconds: $planDriveSeconds, ')
+          ..write('planEstimated: $planEstimated, ')
+          ..write('sourceRouteId: $sourceRouteId')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(
+  int get hashCode => Object.hashAll([
     id,
     version,
     createdAt,
@@ -1454,7 +1798,16 @@ class RouteRow extends DataClass implements Insertable<RouteRow> {
     endLng,
     endAddress,
     startTime,
-  );
+    breaks,
+    zones,
+    orderMode,
+    optimizedAt,
+    defaultDwellSeconds,
+    planMeters,
+    planDriveSeconds,
+    planEstimated,
+    sourceRouteId,
+  ]);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -1475,7 +1828,16 @@ class RouteRow extends DataClass implements Insertable<RouteRow> {
           other.endLat == this.endLat &&
           other.endLng == this.endLng &&
           other.endAddress == this.endAddress &&
-          other.startTime == this.startTime);
+          other.startTime == this.startTime &&
+          other.breaks == this.breaks &&
+          other.zones == this.zones &&
+          other.orderMode == this.orderMode &&
+          other.optimizedAt == this.optimizedAt &&
+          other.defaultDwellSeconds == this.defaultDwellSeconds &&
+          other.planMeters == this.planMeters &&
+          other.planDriveSeconds == this.planDriveSeconds &&
+          other.planEstimated == this.planEstimated &&
+          other.sourceRouteId == this.sourceRouteId);
 }
 
 class RoutesCompanion extends UpdateCompanion<RouteRow> {
@@ -1496,6 +1858,15 @@ class RoutesCompanion extends UpdateCompanion<RouteRow> {
   final Value<double?> endLng;
   final Value<String?> endAddress;
   final Value<String?> startTime;
+  final Value<String> breaks;
+  final Value<String> zones;
+  final Value<String> orderMode;
+  final Value<String?> optimizedAt;
+  final Value<int> defaultDwellSeconds;
+  final Value<int?> planMeters;
+  final Value<int?> planDriveSeconds;
+  final Value<bool> planEstimated;
+  final Value<String?> sourceRouteId;
   final Value<int> rowid;
   const RoutesCompanion({
     this.id = const Value.absent(),
@@ -1515,6 +1886,15 @@ class RoutesCompanion extends UpdateCompanion<RouteRow> {
     this.endLng = const Value.absent(),
     this.endAddress = const Value.absent(),
     this.startTime = const Value.absent(),
+    this.breaks = const Value.absent(),
+    this.zones = const Value.absent(),
+    this.orderMode = const Value.absent(),
+    this.optimizedAt = const Value.absent(),
+    this.defaultDwellSeconds = const Value.absent(),
+    this.planMeters = const Value.absent(),
+    this.planDriveSeconds = const Value.absent(),
+    this.planEstimated = const Value.absent(),
+    this.sourceRouteId = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   RoutesCompanion.insert({
@@ -1535,6 +1915,15 @@ class RoutesCompanion extends UpdateCompanion<RouteRow> {
     this.endLng = const Value.absent(),
     this.endAddress = const Value.absent(),
     this.startTime = const Value.absent(),
+    this.breaks = const Value.absent(),
+    this.zones = const Value.absent(),
+    this.orderMode = const Value.absent(),
+    this.optimizedAt = const Value.absent(),
+    this.defaultDwellSeconds = const Value.absent(),
+    this.planMeters = const Value.absent(),
+    this.planDriveSeconds = const Value.absent(),
+    this.planEstimated = const Value.absent(),
+    this.sourceRouteId = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        createdAt = Value(createdAt),
@@ -1559,6 +1948,15 @@ class RoutesCompanion extends UpdateCompanion<RouteRow> {
     Expression<double>? endLng,
     Expression<String>? endAddress,
     Expression<String>? startTime,
+    Expression<String>? breaks,
+    Expression<String>? zones,
+    Expression<String>? orderMode,
+    Expression<String>? optimizedAt,
+    Expression<int>? defaultDwellSeconds,
+    Expression<int>? planMeters,
+    Expression<int>? planDriveSeconds,
+    Expression<bool>? planEstimated,
+    Expression<String>? sourceRouteId,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -1579,6 +1977,16 @@ class RoutesCompanion extends UpdateCompanion<RouteRow> {
       if (endLng != null) 'end_lng': endLng,
       if (endAddress != null) 'end_address': endAddress,
       if (startTime != null) 'start_time': startTime,
+      if (breaks != null) 'breaks': breaks,
+      if (zones != null) 'zones': zones,
+      if (orderMode != null) 'order_mode': orderMode,
+      if (optimizedAt != null) 'optimized_at': optimizedAt,
+      if (defaultDwellSeconds != null)
+        'default_dwell_seconds': defaultDwellSeconds,
+      if (planMeters != null) 'plan_meters': planMeters,
+      if (planDriveSeconds != null) 'plan_drive_seconds': planDriveSeconds,
+      if (planEstimated != null) 'plan_estimated': planEstimated,
+      if (sourceRouteId != null) 'source_route_id': sourceRouteId,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -1601,6 +2009,15 @@ class RoutesCompanion extends UpdateCompanion<RouteRow> {
     Value<double?>? endLng,
     Value<String?>? endAddress,
     Value<String?>? startTime,
+    Value<String>? breaks,
+    Value<String>? zones,
+    Value<String>? orderMode,
+    Value<String?>? optimizedAt,
+    Value<int>? defaultDwellSeconds,
+    Value<int?>? planMeters,
+    Value<int?>? planDriveSeconds,
+    Value<bool>? planEstimated,
+    Value<String?>? sourceRouteId,
     Value<int>? rowid,
   }) {
     return RoutesCompanion(
@@ -1621,6 +2038,15 @@ class RoutesCompanion extends UpdateCompanion<RouteRow> {
       endLng: endLng ?? this.endLng,
       endAddress: endAddress ?? this.endAddress,
       startTime: startTime ?? this.startTime,
+      breaks: breaks ?? this.breaks,
+      zones: zones ?? this.zones,
+      orderMode: orderMode ?? this.orderMode,
+      optimizedAt: optimizedAt ?? this.optimizedAt,
+      defaultDwellSeconds: defaultDwellSeconds ?? this.defaultDwellSeconds,
+      planMeters: planMeters ?? this.planMeters,
+      planDriveSeconds: planDriveSeconds ?? this.planDriveSeconds,
+      planEstimated: planEstimated ?? this.planEstimated,
+      sourceRouteId: sourceRouteId ?? this.sourceRouteId,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -1679,6 +2105,33 @@ class RoutesCompanion extends UpdateCompanion<RouteRow> {
     if (startTime.present) {
       map['start_time'] = Variable<String>(startTime.value);
     }
+    if (breaks.present) {
+      map['breaks'] = Variable<String>(breaks.value);
+    }
+    if (zones.present) {
+      map['zones'] = Variable<String>(zones.value);
+    }
+    if (orderMode.present) {
+      map['order_mode'] = Variable<String>(orderMode.value);
+    }
+    if (optimizedAt.present) {
+      map['optimized_at'] = Variable<String>(optimizedAt.value);
+    }
+    if (defaultDwellSeconds.present) {
+      map['default_dwell_seconds'] = Variable<int>(defaultDwellSeconds.value);
+    }
+    if (planMeters.present) {
+      map['plan_meters'] = Variable<int>(planMeters.value);
+    }
+    if (planDriveSeconds.present) {
+      map['plan_drive_seconds'] = Variable<int>(planDriveSeconds.value);
+    }
+    if (planEstimated.present) {
+      map['plan_estimated'] = Variable<bool>(planEstimated.value);
+    }
+    if (sourceRouteId.present) {
+      map['source_route_id'] = Variable<String>(sourceRouteId.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -1705,6 +2158,15 @@ class RoutesCompanion extends UpdateCompanion<RouteRow> {
           ..write('endLng: $endLng, ')
           ..write('endAddress: $endAddress, ')
           ..write('startTime: $startTime, ')
+          ..write('breaks: $breaks, ')
+          ..write('zones: $zones, ')
+          ..write('orderMode: $orderMode, ')
+          ..write('optimizedAt: $optimizedAt, ')
+          ..write('defaultDwellSeconds: $defaultDwellSeconds, ')
+          ..write('planMeters: $planMeters, ')
+          ..write('planDriveSeconds: $planDriveSeconds, ')
+          ..write('planEstimated: $planEstimated, ')
+          ..write('sourceRouteId: $sourceRouteId, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -1996,6 +2458,59 @@ class $StopsTable extends Stops with TableInfo<$StopsTable, StopRow> {
     requiredDuringInsert: false,
     defaultValue: const Constant('pending'),
   );
+  static const VerificationMeta _legSecondsMeta = const VerificationMeta(
+    'legSeconds',
+  );
+  @override
+  late final GeneratedColumn<int> legSeconds = GeneratedColumn<int>(
+    'leg_seconds',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _legMetersMeta = const VerificationMeta(
+    'legMeters',
+  );
+  @override
+  late final GeneratedColumn<int> legMeters = GeneratedColumn<int>(
+    'leg_meters',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _legFromMeta = const VerificationMeta(
+    'legFrom',
+  );
+  @override
+  late final GeneratedColumn<String> legFrom = GeneratedColumn<String>(
+    'leg_from',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _zoneIdMeta = const VerificationMeta('zoneId');
+  @override
+  late final GeneratedColumn<String> zoneId = GeneratedColumn<String>(
+    'zone_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _voiceClipIdMeta = const VerificationMeta(
+    'voiceClipId',
+  );
+  @override
+  late final GeneratedColumn<String> voiceClipId = GeneratedColumn<String>(
+    'voice_clip_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -2023,6 +2538,11 @@ class $StopsTable extends Stops with TableInfo<$StopsTable, StopRow> {
     packageSize,
     packageCount,
     status,
+    legSeconds,
+    legMeters,
+    legFrom,
+    zoneId,
+    voiceClipId,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -2224,6 +2744,39 @@ class $StopsTable extends Stops with TableInfo<$StopsTable, StopRow> {
         status.isAcceptableOrUnknown(data['status']!, _statusMeta),
       );
     }
+    if (data.containsKey('leg_seconds')) {
+      context.handle(
+        _legSecondsMeta,
+        legSeconds.isAcceptableOrUnknown(data['leg_seconds']!, _legSecondsMeta),
+      );
+    }
+    if (data.containsKey('leg_meters')) {
+      context.handle(
+        _legMetersMeta,
+        legMeters.isAcceptableOrUnknown(data['leg_meters']!, _legMetersMeta),
+      );
+    }
+    if (data.containsKey('leg_from')) {
+      context.handle(
+        _legFromMeta,
+        legFrom.isAcceptableOrUnknown(data['leg_from']!, _legFromMeta),
+      );
+    }
+    if (data.containsKey('zone_id')) {
+      context.handle(
+        _zoneIdMeta,
+        zoneId.isAcceptableOrUnknown(data['zone_id']!, _zoneIdMeta),
+      );
+    }
+    if (data.containsKey('voice_clip_id')) {
+      context.handle(
+        _voiceClipIdMeta,
+        voiceClipId.isAcceptableOrUnknown(
+          data['voice_clip_id']!,
+          _voiceClipIdMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -2333,6 +2886,26 @@ class $StopsTable extends Stops with TableInfo<$StopsTable, StopRow> {
         DriftSqlType.string,
         data['${effectivePrefix}status'],
       )!,
+      legSeconds: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}leg_seconds'],
+      ),
+      legMeters: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}leg_meters'],
+      ),
+      legFrom: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}leg_from'],
+      ),
+      zoneId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}zone_id'],
+      ),
+      voiceClipId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}voice_clip_id'],
+      ),
     );
   }
 
@@ -2372,6 +2945,15 @@ class StopRow extends DataClass implements Insertable<StopRow> {
   final String packageSize;
   final int packageCount;
   final String status;
+  final int? legSeconds;
+  final int? legMeters;
+
+  /// 'start' or the id of the stop the leg was measured from.
+  final String? legFrom;
+  final String? zoneId;
+
+  /// The voice clip this stop was dictated in (schema 3).
+  final String? voiceClipId;
   const StopRow({
     required this.id,
     required this.version,
@@ -2398,6 +2980,11 @@ class StopRow extends DataClass implements Insertable<StopRow> {
     required this.packageSize,
     required this.packageCount,
     required this.status,
+    this.legSeconds,
+    this.legMeters,
+    this.legFrom,
+    this.zoneId,
+    this.voiceClipId,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -2435,6 +3022,21 @@ class StopRow extends DataClass implements Insertable<StopRow> {
     map['package_size'] = Variable<String>(packageSize);
     map['package_count'] = Variable<int>(packageCount);
     map['status'] = Variable<String>(status);
+    if (!nullToAbsent || legSeconds != null) {
+      map['leg_seconds'] = Variable<int>(legSeconds);
+    }
+    if (!nullToAbsent || legMeters != null) {
+      map['leg_meters'] = Variable<int>(legMeters);
+    }
+    if (!nullToAbsent || legFrom != null) {
+      map['leg_from'] = Variable<String>(legFrom);
+    }
+    if (!nullToAbsent || zoneId != null) {
+      map['zone_id'] = Variable<String>(zoneId);
+    }
+    if (!nullToAbsent || voiceClipId != null) {
+      map['voice_clip_id'] = Variable<String>(voiceClipId);
+    }
     return map;
   }
 
@@ -2469,6 +3071,21 @@ class StopRow extends DataClass implements Insertable<StopRow> {
       packageSize: Value(packageSize),
       packageCount: Value(packageCount),
       status: Value(status),
+      legSeconds: legSeconds == null && nullToAbsent
+          ? const Value.absent()
+          : Value(legSeconds),
+      legMeters: legMeters == null && nullToAbsent
+          ? const Value.absent()
+          : Value(legMeters),
+      legFrom: legFrom == null && nullToAbsent
+          ? const Value.absent()
+          : Value(legFrom),
+      zoneId: zoneId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(zoneId),
+      voiceClipId: voiceClipId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(voiceClipId),
     );
   }
 
@@ -2505,6 +3122,11 @@ class StopRow extends DataClass implements Insertable<StopRow> {
       packageSize: serializer.fromJson<String>(json['packageSize']),
       packageCount: serializer.fromJson<int>(json['packageCount']),
       status: serializer.fromJson<String>(json['status']),
+      legSeconds: serializer.fromJson<int?>(json['legSeconds']),
+      legMeters: serializer.fromJson<int?>(json['legMeters']),
+      legFrom: serializer.fromJson<String?>(json['legFrom']),
+      zoneId: serializer.fromJson<String?>(json['zoneId']),
+      voiceClipId: serializer.fromJson<String?>(json['voiceClipId']),
     );
   }
   @override
@@ -2536,6 +3158,11 @@ class StopRow extends DataClass implements Insertable<StopRow> {
       'packageSize': serializer.toJson<String>(packageSize),
       'packageCount': serializer.toJson<int>(packageCount),
       'status': serializer.toJson<String>(status),
+      'legSeconds': serializer.toJson<int?>(legSeconds),
+      'legMeters': serializer.toJson<int?>(legMeters),
+      'legFrom': serializer.toJson<String?>(legFrom),
+      'zoneId': serializer.toJson<String?>(zoneId),
+      'voiceClipId': serializer.toJson<String?>(voiceClipId),
     };
   }
 
@@ -2565,6 +3192,11 @@ class StopRow extends DataClass implements Insertable<StopRow> {
     String? packageSize,
     int? packageCount,
     String? status,
+    Value<int?> legSeconds = const Value.absent(),
+    Value<int?> legMeters = const Value.absent(),
+    Value<String?> legFrom = const Value.absent(),
+    Value<String?> zoneId = const Value.absent(),
+    Value<String?> voiceClipId = const Value.absent(),
   }) => StopRow(
     id: id ?? this.id,
     version: version ?? this.version,
@@ -2591,6 +3223,11 @@ class StopRow extends DataClass implements Insertable<StopRow> {
     packageSize: packageSize ?? this.packageSize,
     packageCount: packageCount ?? this.packageCount,
     status: status ?? this.status,
+    legSeconds: legSeconds.present ? legSeconds.value : this.legSeconds,
+    legMeters: legMeters.present ? legMeters.value : this.legMeters,
+    legFrom: legFrom.present ? legFrom.value : this.legFrom,
+    zoneId: zoneId.present ? zoneId.value : this.zoneId,
+    voiceClipId: voiceClipId.present ? voiceClipId.value : this.voiceClipId,
   );
   StopRow copyWithCompanion(StopsCompanion data) {
     return StopRow(
@@ -2643,6 +3280,15 @@ class StopRow extends DataClass implements Insertable<StopRow> {
           ? data.packageCount.value
           : this.packageCount,
       status: data.status.present ? data.status.value : this.status,
+      legSeconds: data.legSeconds.present
+          ? data.legSeconds.value
+          : this.legSeconds,
+      legMeters: data.legMeters.present ? data.legMeters.value : this.legMeters,
+      legFrom: data.legFrom.present ? data.legFrom.value : this.legFrom,
+      zoneId: data.zoneId.present ? data.zoneId.value : this.zoneId,
+      voiceClipId: data.voiceClipId.present
+          ? data.voiceClipId.value
+          : this.voiceClipId,
     );
   }
 
@@ -2673,7 +3319,12 @@ class StopRow extends DataClass implements Insertable<StopRow> {
           ..write('packageLevel: $packageLevel, ')
           ..write('packageSize: $packageSize, ')
           ..write('packageCount: $packageCount, ')
-          ..write('status: $status')
+          ..write('status: $status, ')
+          ..write('legSeconds: $legSeconds, ')
+          ..write('legMeters: $legMeters, ')
+          ..write('legFrom: $legFrom, ')
+          ..write('zoneId: $zoneId, ')
+          ..write('voiceClipId: $voiceClipId')
           ..write(')'))
         .toString();
   }
@@ -2705,6 +3356,11 @@ class StopRow extends DataClass implements Insertable<StopRow> {
     packageSize,
     packageCount,
     status,
+    legSeconds,
+    legMeters,
+    legFrom,
+    zoneId,
+    voiceClipId,
   ]);
   @override
   bool operator ==(Object other) =>
@@ -2734,7 +3390,12 @@ class StopRow extends DataClass implements Insertable<StopRow> {
           other.packageLevel == this.packageLevel &&
           other.packageSize == this.packageSize &&
           other.packageCount == this.packageCount &&
-          other.status == this.status);
+          other.status == this.status &&
+          other.legSeconds == this.legSeconds &&
+          other.legMeters == this.legMeters &&
+          other.legFrom == this.legFrom &&
+          other.zoneId == this.zoneId &&
+          other.voiceClipId == this.voiceClipId);
 }
 
 class StopsCompanion extends UpdateCompanion<StopRow> {
@@ -2763,6 +3424,11 @@ class StopsCompanion extends UpdateCompanion<StopRow> {
   final Value<String> packageSize;
   final Value<int> packageCount;
   final Value<String> status;
+  final Value<int?> legSeconds;
+  final Value<int?> legMeters;
+  final Value<String?> legFrom;
+  final Value<String?> zoneId;
+  final Value<String?> voiceClipId;
   final Value<int> rowid;
   const StopsCompanion({
     this.id = const Value.absent(),
@@ -2790,6 +3456,11 @@ class StopsCompanion extends UpdateCompanion<StopRow> {
     this.packageSize = const Value.absent(),
     this.packageCount = const Value.absent(),
     this.status = const Value.absent(),
+    this.legSeconds = const Value.absent(),
+    this.legMeters = const Value.absent(),
+    this.legFrom = const Value.absent(),
+    this.zoneId = const Value.absent(),
+    this.voiceClipId = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   StopsCompanion.insert({
@@ -2818,6 +3489,11 @@ class StopsCompanion extends UpdateCompanion<StopRow> {
     this.packageSize = const Value.absent(),
     this.packageCount = const Value.absent(),
     this.status = const Value.absent(),
+    this.legSeconds = const Value.absent(),
+    this.legMeters = const Value.absent(),
+    this.legFrom = const Value.absent(),
+    this.zoneId = const Value.absent(),
+    this.voiceClipId = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        createdAt = Value(createdAt),
@@ -2849,6 +3525,11 @@ class StopsCompanion extends UpdateCompanion<StopRow> {
     Expression<String>? packageSize,
     Expression<int>? packageCount,
     Expression<String>? status,
+    Expression<int>? legSeconds,
+    Expression<int>? legMeters,
+    Expression<String>? legFrom,
+    Expression<String>? zoneId,
+    Expression<String>? voiceClipId,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -2878,6 +3559,11 @@ class StopsCompanion extends UpdateCompanion<StopRow> {
       if (packageSize != null) 'package_size': packageSize,
       if (packageCount != null) 'package_count': packageCount,
       if (status != null) 'status': status,
+      if (legSeconds != null) 'leg_seconds': legSeconds,
+      if (legMeters != null) 'leg_meters': legMeters,
+      if (legFrom != null) 'leg_from': legFrom,
+      if (zoneId != null) 'zone_id': zoneId,
+      if (voiceClipId != null) 'voice_clip_id': voiceClipId,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -2908,6 +3594,11 @@ class StopsCompanion extends UpdateCompanion<StopRow> {
     Value<String>? packageSize,
     Value<int>? packageCount,
     Value<String>? status,
+    Value<int?>? legSeconds,
+    Value<int?>? legMeters,
+    Value<String?>? legFrom,
+    Value<String?>? zoneId,
+    Value<String?>? voiceClipId,
     Value<int>? rowid,
   }) {
     return StopsCompanion(
@@ -2936,6 +3627,11 @@ class StopsCompanion extends UpdateCompanion<StopRow> {
       packageSize: packageSize ?? this.packageSize,
       packageCount: packageCount ?? this.packageCount,
       status: status ?? this.status,
+      legSeconds: legSeconds ?? this.legSeconds,
+      legMeters: legMeters ?? this.legMeters,
+      legFrom: legFrom ?? this.legFrom,
+      zoneId: zoneId ?? this.zoneId,
+      voiceClipId: voiceClipId ?? this.voiceClipId,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -3018,6 +3714,21 @@ class StopsCompanion extends UpdateCompanion<StopRow> {
     if (status.present) {
       map['status'] = Variable<String>(status.value);
     }
+    if (legSeconds.present) {
+      map['leg_seconds'] = Variable<int>(legSeconds.value);
+    }
+    if (legMeters.present) {
+      map['leg_meters'] = Variable<int>(legMeters.value);
+    }
+    if (legFrom.present) {
+      map['leg_from'] = Variable<String>(legFrom.value);
+    }
+    if (zoneId.present) {
+      map['zone_id'] = Variable<String>(zoneId.value);
+    }
+    if (voiceClipId.present) {
+      map['voice_clip_id'] = Variable<String>(voiceClipId.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -3052,6 +3763,1129 @@ class StopsCompanion extends UpdateCompanion<StopRow> {
           ..write('packageSize: $packageSize, ')
           ..write('packageCount: $packageCount, ')
           ..write('status: $status, ')
+          ..write('legSeconds: $legSeconds, ')
+          ..write('legMeters: $legMeters, ')
+          ..write('legFrom: $legFrom, ')
+          ..write('zoneId: $zoneId, ')
+          ..write('voiceClipId: $voiceClipId, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $ImportTemplatesTable extends ImportTemplates
+    with TableInfo<$ImportTemplatesTable, ImportTemplateRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ImportTemplatesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _versionMeta = const VerificationMeta(
+    'version',
+  );
+  @override
+  late final GeneratedColumn<int> version = GeneratedColumn<int>(
+    'version',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _signatureMeta = const VerificationMeta(
+    'signature',
+  );
+  @override
+  late final GeneratedColumn<String> signature = GeneratedColumn<String>(
+    'signature',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _mappingMeta = const VerificationMeta(
+    'mapping',
+  );
+  @override
+  late final GeneratedColumn<String> mapping = GeneratedColumn<String>(
+    'mapping',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('{}'),
+  );
+  static const VerificationMeta _headerRowMeta = const VerificationMeta(
+    'headerRow',
+  );
+  @override
+  late final GeneratedColumn<int> headerRow = GeneratedColumn<int>(
+    'header_row',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    version,
+    createdAt,
+    updatedAt,
+    name,
+    signature,
+    mapping,
+    headerRow,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'import_templates';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<ImportTemplateRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('version')) {
+      context.handle(
+        _versionMeta,
+        version.isAcceptableOrUnknown(data['version']!, _versionMeta),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    }
+    if (data.containsKey('signature')) {
+      context.handle(
+        _signatureMeta,
+        signature.isAcceptableOrUnknown(data['signature']!, _signatureMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_signatureMeta);
+    }
+    if (data.containsKey('mapping')) {
+      context.handle(
+        _mappingMeta,
+        mapping.isAcceptableOrUnknown(data['mapping']!, _mappingMeta),
+      );
+    }
+    if (data.containsKey('header_row')) {
+      context.handle(
+        _headerRowMeta,
+        headerRow.isAcceptableOrUnknown(data['header_row']!, _headerRowMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  ImportTemplateRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ImportTemplateRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      version: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}version'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      signature: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}signature'],
+      )!,
+      mapping: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}mapping'],
+      )!,
+      headerRow: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}header_row'],
+      )!,
+    );
+  }
+
+  @override
+  $ImportTemplatesTable createAlias(String alias) {
+    return $ImportTemplatesTable(attachedDatabase, alias);
+  }
+}
+
+class ImportTemplateRow extends DataClass
+    implements Insertable<ImportTemplateRow> {
+  final String id;
+  final int version;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  final String name;
+  final String signature;
+
+  /// JSON object: stop field → column index.
+  final String mapping;
+  final int headerRow;
+  const ImportTemplateRow({
+    required this.id,
+    required this.version,
+    required this.createdAt,
+    required this.updatedAt,
+    required this.name,
+    required this.signature,
+    required this.mapping,
+    required this.headerRow,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['version'] = Variable<int>(version);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    map['name'] = Variable<String>(name);
+    map['signature'] = Variable<String>(signature);
+    map['mapping'] = Variable<String>(mapping);
+    map['header_row'] = Variable<int>(headerRow);
+    return map;
+  }
+
+  ImportTemplatesCompanion toCompanion(bool nullToAbsent) {
+    return ImportTemplatesCompanion(
+      id: Value(id),
+      version: Value(version),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+      name: Value(name),
+      signature: Value(signature),
+      mapping: Value(mapping),
+      headerRow: Value(headerRow),
+    );
+  }
+
+  factory ImportTemplateRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ImportTemplateRow(
+      id: serializer.fromJson<String>(json['id']),
+      version: serializer.fromJson<int>(json['version']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+      name: serializer.fromJson<String>(json['name']),
+      signature: serializer.fromJson<String>(json['signature']),
+      mapping: serializer.fromJson<String>(json['mapping']),
+      headerRow: serializer.fromJson<int>(json['headerRow']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'version': serializer.toJson<int>(version),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+      'name': serializer.toJson<String>(name),
+      'signature': serializer.toJson<String>(signature),
+      'mapping': serializer.toJson<String>(mapping),
+      'headerRow': serializer.toJson<int>(headerRow),
+    };
+  }
+
+  ImportTemplateRow copyWith({
+    String? id,
+    int? version,
+    DateTime? createdAt,
+    DateTime? updatedAt,
+    String? name,
+    String? signature,
+    String? mapping,
+    int? headerRow,
+  }) => ImportTemplateRow(
+    id: id ?? this.id,
+    version: version ?? this.version,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+    name: name ?? this.name,
+    signature: signature ?? this.signature,
+    mapping: mapping ?? this.mapping,
+    headerRow: headerRow ?? this.headerRow,
+  );
+  ImportTemplateRow copyWithCompanion(ImportTemplatesCompanion data) {
+    return ImportTemplateRow(
+      id: data.id.present ? data.id.value : this.id,
+      version: data.version.present ? data.version.value : this.version,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      name: data.name.present ? data.name.value : this.name,
+      signature: data.signature.present ? data.signature.value : this.signature,
+      mapping: data.mapping.present ? data.mapping.value : this.mapping,
+      headerRow: data.headerRow.present ? data.headerRow.value : this.headerRow,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ImportTemplateRow(')
+          ..write('id: $id, ')
+          ..write('version: $version, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('name: $name, ')
+          ..write('signature: $signature, ')
+          ..write('mapping: $mapping, ')
+          ..write('headerRow: $headerRow')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    version,
+    createdAt,
+    updatedAt,
+    name,
+    signature,
+    mapping,
+    headerRow,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ImportTemplateRow &&
+          other.id == this.id &&
+          other.version == this.version &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt &&
+          other.name == this.name &&
+          other.signature == this.signature &&
+          other.mapping == this.mapping &&
+          other.headerRow == this.headerRow);
+}
+
+class ImportTemplatesCompanion extends UpdateCompanion<ImportTemplateRow> {
+  final Value<String> id;
+  final Value<int> version;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  final Value<String> name;
+  final Value<String> signature;
+  final Value<String> mapping;
+  final Value<int> headerRow;
+  final Value<int> rowid;
+  const ImportTemplatesCompanion({
+    this.id = const Value.absent(),
+    this.version = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.name = const Value.absent(),
+    this.signature = const Value.absent(),
+    this.mapping = const Value.absent(),
+    this.headerRow = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  ImportTemplatesCompanion.insert({
+    required String id,
+    this.version = const Value.absent(),
+    required DateTime createdAt,
+    required DateTime updatedAt,
+    this.name = const Value.absent(),
+    required String signature,
+    this.mapping = const Value.absent(),
+    this.headerRow = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       createdAt = Value(createdAt),
+       updatedAt = Value(updatedAt),
+       signature = Value(signature);
+  static Insertable<ImportTemplateRow> custom({
+    Expression<String>? id,
+    Expression<int>? version,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
+    Expression<String>? name,
+    Expression<String>? signature,
+    Expression<String>? mapping,
+    Expression<int>? headerRow,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (version != null) 'version': version,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (name != null) 'name': name,
+      if (signature != null) 'signature': signature,
+      if (mapping != null) 'mapping': mapping,
+      if (headerRow != null) 'header_row': headerRow,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  ImportTemplatesCompanion copyWith({
+    Value<String>? id,
+    Value<int>? version,
+    Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
+    Value<String>? name,
+    Value<String>? signature,
+    Value<String>? mapping,
+    Value<int>? headerRow,
+    Value<int>? rowid,
+  }) {
+    return ImportTemplatesCompanion(
+      id: id ?? this.id,
+      version: version ?? this.version,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      name: name ?? this.name,
+      signature: signature ?? this.signature,
+      mapping: mapping ?? this.mapping,
+      headerRow: headerRow ?? this.headerRow,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (version.present) {
+      map['version'] = Variable<int>(version.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (signature.present) {
+      map['signature'] = Variable<String>(signature.value);
+    }
+    if (mapping.present) {
+      map['mapping'] = Variable<String>(mapping.value);
+    }
+    if (headerRow.present) {
+      map['header_row'] = Variable<int>(headerRow.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ImportTemplatesCompanion(')
+          ..write('id: $id, ')
+          ..write('version: $version, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('name: $name, ')
+          ..write('signature: $signature, ')
+          ..write('mapping: $mapping, ')
+          ..write('headerRow: $headerRow, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $VoiceClipsTable extends VoiceClips
+    with TableInfo<$VoiceClipsTable, VoiceClipRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $VoiceClipsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _versionMeta = const VerificationMeta(
+    'version',
+  );
+  @override
+  late final GeneratedColumn<int> version = GeneratedColumn<int>(
+    'version',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _routeIdMeta = const VerificationMeta(
+    'routeId',
+  );
+  @override
+  late final GeneratedColumn<String> routeId = GeneratedColumn<String>(
+    'route_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _durationMsMeta = const VerificationMeta(
+    'durationMs',
+  );
+  @override
+  late final GeneratedColumn<int> durationMs = GeneratedColumn<int>(
+    'duration_ms',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _statusMeta = const VerificationMeta('status');
+  @override
+  late final GeneratedColumn<String> status = GeneratedColumn<String>(
+    'status',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('pending'),
+  );
+  static const VerificationMeta _transcriptMeta = const VerificationMeta(
+    'transcript',
+  );
+  @override
+  late final GeneratedColumn<String> transcript = GeneratedColumn<String>(
+    'transcript',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _localPathMeta = const VerificationMeta(
+    'localPath',
+  );
+  @override
+  late final GeneratedColumn<String> localPath = GeneratedColumn<String>(
+    'local_path',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _stopsCreatedMeta = const VerificationMeta(
+    'stopsCreated',
+  );
+  @override
+  late final GeneratedColumn<bool> stopsCreated = GeneratedColumn<bool>(
+    'stops_created',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("stops_created" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    version,
+    createdAt,
+    updatedAt,
+    routeId,
+    durationMs,
+    status,
+    transcript,
+    localPath,
+    stopsCreated,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'voice_clips';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<VoiceClipRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('version')) {
+      context.handle(
+        _versionMeta,
+        version.isAcceptableOrUnknown(data['version']!, _versionMeta),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    if (data.containsKey('route_id')) {
+      context.handle(
+        _routeIdMeta,
+        routeId.isAcceptableOrUnknown(data['route_id']!, _routeIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_routeIdMeta);
+    }
+    if (data.containsKey('duration_ms')) {
+      context.handle(
+        _durationMsMeta,
+        durationMs.isAcceptableOrUnknown(data['duration_ms']!, _durationMsMeta),
+      );
+    }
+    if (data.containsKey('status')) {
+      context.handle(
+        _statusMeta,
+        status.isAcceptableOrUnknown(data['status']!, _statusMeta),
+      );
+    }
+    if (data.containsKey('transcript')) {
+      context.handle(
+        _transcriptMeta,
+        transcript.isAcceptableOrUnknown(data['transcript']!, _transcriptMeta),
+      );
+    }
+    if (data.containsKey('local_path')) {
+      context.handle(
+        _localPathMeta,
+        localPath.isAcceptableOrUnknown(data['local_path']!, _localPathMeta),
+      );
+    }
+    if (data.containsKey('stops_created')) {
+      context.handle(
+        _stopsCreatedMeta,
+        stopsCreated.isAcceptableOrUnknown(
+          data['stops_created']!,
+          _stopsCreatedMeta,
+        ),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  VoiceClipRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return VoiceClipRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      version: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}version'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+      routeId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}route_id'],
+      )!,
+      durationMs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}duration_ms'],
+      )!,
+      status: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}status'],
+      )!,
+      transcript: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}transcript'],
+      )!,
+      localPath: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}local_path'],
+      ),
+      stopsCreated: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}stops_created'],
+      )!,
+    );
+  }
+
+  @override
+  $VoiceClipsTable createAlias(String alias) {
+    return $VoiceClipsTable(attachedDatabase, alias);
+  }
+}
+
+class VoiceClipRow extends DataClass implements Insertable<VoiceClipRow> {
+  final String id;
+  final int version;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  final String routeId;
+  final int durationMs;
+
+  /// pending (not uploaded), uploaded (waiting for text), done, failed.
+  final String status;
+  final String transcript;
+  final String? localPath;
+
+  /// Set once the addresses in the transcript have been turned into stops.
+  final bool stopsCreated;
+  const VoiceClipRow({
+    required this.id,
+    required this.version,
+    required this.createdAt,
+    required this.updatedAt,
+    required this.routeId,
+    required this.durationMs,
+    required this.status,
+    required this.transcript,
+    this.localPath,
+    required this.stopsCreated,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['version'] = Variable<int>(version);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    map['route_id'] = Variable<String>(routeId);
+    map['duration_ms'] = Variable<int>(durationMs);
+    map['status'] = Variable<String>(status);
+    map['transcript'] = Variable<String>(transcript);
+    if (!nullToAbsent || localPath != null) {
+      map['local_path'] = Variable<String>(localPath);
+    }
+    map['stops_created'] = Variable<bool>(stopsCreated);
+    return map;
+  }
+
+  VoiceClipsCompanion toCompanion(bool nullToAbsent) {
+    return VoiceClipsCompanion(
+      id: Value(id),
+      version: Value(version),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+      routeId: Value(routeId),
+      durationMs: Value(durationMs),
+      status: Value(status),
+      transcript: Value(transcript),
+      localPath: localPath == null && nullToAbsent
+          ? const Value.absent()
+          : Value(localPath),
+      stopsCreated: Value(stopsCreated),
+    );
+  }
+
+  factory VoiceClipRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return VoiceClipRow(
+      id: serializer.fromJson<String>(json['id']),
+      version: serializer.fromJson<int>(json['version']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+      routeId: serializer.fromJson<String>(json['routeId']),
+      durationMs: serializer.fromJson<int>(json['durationMs']),
+      status: serializer.fromJson<String>(json['status']),
+      transcript: serializer.fromJson<String>(json['transcript']),
+      localPath: serializer.fromJson<String?>(json['localPath']),
+      stopsCreated: serializer.fromJson<bool>(json['stopsCreated']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'version': serializer.toJson<int>(version),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+      'routeId': serializer.toJson<String>(routeId),
+      'durationMs': serializer.toJson<int>(durationMs),
+      'status': serializer.toJson<String>(status),
+      'transcript': serializer.toJson<String>(transcript),
+      'localPath': serializer.toJson<String?>(localPath),
+      'stopsCreated': serializer.toJson<bool>(stopsCreated),
+    };
+  }
+
+  VoiceClipRow copyWith({
+    String? id,
+    int? version,
+    DateTime? createdAt,
+    DateTime? updatedAt,
+    String? routeId,
+    int? durationMs,
+    String? status,
+    String? transcript,
+    Value<String?> localPath = const Value.absent(),
+    bool? stopsCreated,
+  }) => VoiceClipRow(
+    id: id ?? this.id,
+    version: version ?? this.version,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+    routeId: routeId ?? this.routeId,
+    durationMs: durationMs ?? this.durationMs,
+    status: status ?? this.status,
+    transcript: transcript ?? this.transcript,
+    localPath: localPath.present ? localPath.value : this.localPath,
+    stopsCreated: stopsCreated ?? this.stopsCreated,
+  );
+  VoiceClipRow copyWithCompanion(VoiceClipsCompanion data) {
+    return VoiceClipRow(
+      id: data.id.present ? data.id.value : this.id,
+      version: data.version.present ? data.version.value : this.version,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      routeId: data.routeId.present ? data.routeId.value : this.routeId,
+      durationMs: data.durationMs.present
+          ? data.durationMs.value
+          : this.durationMs,
+      status: data.status.present ? data.status.value : this.status,
+      transcript: data.transcript.present
+          ? data.transcript.value
+          : this.transcript,
+      localPath: data.localPath.present ? data.localPath.value : this.localPath,
+      stopsCreated: data.stopsCreated.present
+          ? data.stopsCreated.value
+          : this.stopsCreated,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('VoiceClipRow(')
+          ..write('id: $id, ')
+          ..write('version: $version, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('routeId: $routeId, ')
+          ..write('durationMs: $durationMs, ')
+          ..write('status: $status, ')
+          ..write('transcript: $transcript, ')
+          ..write('localPath: $localPath, ')
+          ..write('stopsCreated: $stopsCreated')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    version,
+    createdAt,
+    updatedAt,
+    routeId,
+    durationMs,
+    status,
+    transcript,
+    localPath,
+    stopsCreated,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is VoiceClipRow &&
+          other.id == this.id &&
+          other.version == this.version &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt &&
+          other.routeId == this.routeId &&
+          other.durationMs == this.durationMs &&
+          other.status == this.status &&
+          other.transcript == this.transcript &&
+          other.localPath == this.localPath &&
+          other.stopsCreated == this.stopsCreated);
+}
+
+class VoiceClipsCompanion extends UpdateCompanion<VoiceClipRow> {
+  final Value<String> id;
+  final Value<int> version;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  final Value<String> routeId;
+  final Value<int> durationMs;
+  final Value<String> status;
+  final Value<String> transcript;
+  final Value<String?> localPath;
+  final Value<bool> stopsCreated;
+  final Value<int> rowid;
+  const VoiceClipsCompanion({
+    this.id = const Value.absent(),
+    this.version = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.routeId = const Value.absent(),
+    this.durationMs = const Value.absent(),
+    this.status = const Value.absent(),
+    this.transcript = const Value.absent(),
+    this.localPath = const Value.absent(),
+    this.stopsCreated = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  VoiceClipsCompanion.insert({
+    required String id,
+    this.version = const Value.absent(),
+    required DateTime createdAt,
+    required DateTime updatedAt,
+    required String routeId,
+    this.durationMs = const Value.absent(),
+    this.status = const Value.absent(),
+    this.transcript = const Value.absent(),
+    this.localPath = const Value.absent(),
+    this.stopsCreated = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       createdAt = Value(createdAt),
+       updatedAt = Value(updatedAt),
+       routeId = Value(routeId);
+  static Insertable<VoiceClipRow> custom({
+    Expression<String>? id,
+    Expression<int>? version,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
+    Expression<String>? routeId,
+    Expression<int>? durationMs,
+    Expression<String>? status,
+    Expression<String>? transcript,
+    Expression<String>? localPath,
+    Expression<bool>? stopsCreated,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (version != null) 'version': version,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (routeId != null) 'route_id': routeId,
+      if (durationMs != null) 'duration_ms': durationMs,
+      if (status != null) 'status': status,
+      if (transcript != null) 'transcript': transcript,
+      if (localPath != null) 'local_path': localPath,
+      if (stopsCreated != null) 'stops_created': stopsCreated,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  VoiceClipsCompanion copyWith({
+    Value<String>? id,
+    Value<int>? version,
+    Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
+    Value<String>? routeId,
+    Value<int>? durationMs,
+    Value<String>? status,
+    Value<String>? transcript,
+    Value<String?>? localPath,
+    Value<bool>? stopsCreated,
+    Value<int>? rowid,
+  }) {
+    return VoiceClipsCompanion(
+      id: id ?? this.id,
+      version: version ?? this.version,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      routeId: routeId ?? this.routeId,
+      durationMs: durationMs ?? this.durationMs,
+      status: status ?? this.status,
+      transcript: transcript ?? this.transcript,
+      localPath: localPath ?? this.localPath,
+      stopsCreated: stopsCreated ?? this.stopsCreated,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (version.present) {
+      map['version'] = Variable<int>(version.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (routeId.present) {
+      map['route_id'] = Variable<String>(routeId.value);
+    }
+    if (durationMs.present) {
+      map['duration_ms'] = Variable<int>(durationMs.value);
+    }
+    if (status.present) {
+      map['status'] = Variable<String>(status.value);
+    }
+    if (transcript.present) {
+      map['transcript'] = Variable<String>(transcript.value);
+    }
+    if (localPath.present) {
+      map['local_path'] = Variable<String>(localPath.value);
+    }
+    if (stopsCreated.present) {
+      map['stops_created'] = Variable<bool>(stopsCreated.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('VoiceClipsCompanion(')
+          ..write('id: $id, ')
+          ..write('version: $version, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('routeId: $routeId, ')
+          ..write('durationMs: $durationMs, ')
+          ..write('status: $status, ')
+          ..write('transcript: $transcript, ')
+          ..write('localPath: $localPath, ')
+          ..write('stopsCreated: $stopsCreated, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -4222,6 +6056,10 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $StopTypesTable stopTypes = $StopTypesTable(this);
   late final $RoutesTable routes = $RoutesTable(this);
   late final $StopsTable stops = $StopsTable(this);
+  late final $ImportTemplatesTable importTemplates = $ImportTemplatesTable(
+    this,
+  );
+  late final $VoiceClipsTable voiceClips = $VoiceClipsTable(this);
   late final $OutboxTable outbox = $OutboxTable(this);
   late final $RejectionsTable rejections = $RejectionsTable(this);
   late final $KvTable kv = $KvTable(this);
@@ -4233,6 +6071,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     stopTypes,
     routes,
     stops,
+    importTemplates,
+    voiceClips,
     outbox,
     rejections,
     kv,
@@ -4624,6 +6464,15 @@ typedef $$RoutesTableCreateCompanionBuilder = RoutesCompanion Function({
   Value<double?> endLng,
   Value<String?> endAddress,
   Value<String?> startTime,
+  Value<String> breaks,
+  Value<String> zones,
+  Value<String> orderMode,
+  Value<String?> optimizedAt,
+  Value<int> defaultDwellSeconds,
+  Value<int?> planMeters,
+  Value<int?> planDriveSeconds,
+  Value<bool> planEstimated,
+  Value<String?> sourceRouteId,
   Value<int> rowid,
 });
 typedef $$RoutesTableUpdateCompanionBuilder = RoutesCompanion Function({
@@ -4644,6 +6493,15 @@ typedef $$RoutesTableUpdateCompanionBuilder = RoutesCompanion Function({
   Value<double?> endLng,
   Value<String?> endAddress,
   Value<String?> startTime,
+  Value<String> breaks,
+  Value<String> zones,
+  Value<String> orderMode,
+  Value<String?> optimizedAt,
+  Value<int> defaultDwellSeconds,
+  Value<int?> planMeters,
+  Value<int?> planDriveSeconds,
+  Value<bool> planEstimated,
+  Value<String?> sourceRouteId,
   Value<int> rowid,
 });
 
@@ -4738,6 +6596,51 @@ class $$RoutesTableFilterComposer
 
   ColumnFilters<String> get startTime => $composableBuilder(
     column: $table.startTime,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get breaks => $composableBuilder(
+    column: $table.breaks,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get zones => $composableBuilder(
+    column: $table.zones,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get orderMode => $composableBuilder(
+    column: $table.orderMode,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get optimizedAt => $composableBuilder(
+    column: $table.optimizedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get defaultDwellSeconds => $composableBuilder(
+    column: $table.defaultDwellSeconds,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get planMeters => $composableBuilder(
+    column: $table.planMeters,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get planDriveSeconds => $composableBuilder(
+    column: $table.planDriveSeconds,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get planEstimated => $composableBuilder(
+    column: $table.planEstimated,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get sourceRouteId => $composableBuilder(
+    column: $table.sourceRouteId,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -4835,6 +6738,51 @@ class $$RoutesTableOrderingComposer
     column: $table.startTime,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get breaks => $composableBuilder(
+    column: $table.breaks,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get zones => $composableBuilder(
+    column: $table.zones,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get orderMode => $composableBuilder(
+    column: $table.orderMode,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get optimizedAt => $composableBuilder(
+    column: $table.optimizedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get defaultDwellSeconds => $composableBuilder(
+    column: $table.defaultDwellSeconds,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get planMeters => $composableBuilder(
+    column: $table.planMeters,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get planDriveSeconds => $composableBuilder(
+    column: $table.planDriveSeconds,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get planEstimated => $composableBuilder(
+    column: $table.planEstimated,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get sourceRouteId => $composableBuilder(
+    column: $table.sourceRouteId,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$RoutesTableAnnotationComposer
@@ -4900,6 +6848,45 @@ class $$RoutesTableAnnotationComposer
 
   GeneratedColumn<String> get startTime =>
       $composableBuilder(column: $table.startTime, builder: (column) => column);
+
+  GeneratedColumn<String> get breaks =>
+      $composableBuilder(column: $table.breaks, builder: (column) => column);
+
+  GeneratedColumn<String> get zones =>
+      $composableBuilder(column: $table.zones, builder: (column) => column);
+
+  GeneratedColumn<String> get orderMode =>
+      $composableBuilder(column: $table.orderMode, builder: (column) => column);
+
+  GeneratedColumn<String> get optimizedAt => $composableBuilder(
+    column: $table.optimizedAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get defaultDwellSeconds => $composableBuilder(
+    column: $table.defaultDwellSeconds,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get planMeters => $composableBuilder(
+    column: $table.planMeters,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get planDriveSeconds => $composableBuilder(
+    column: $table.planDriveSeconds,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get planEstimated => $composableBuilder(
+    column: $table.planEstimated,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get sourceRouteId => $composableBuilder(
+    column: $table.sourceRouteId,
+    builder: (column) => column,
+  );
 }
 
 class $$RoutesTableTableManager
@@ -4947,6 +6934,15 @@ class $$RoutesTableTableManager
                 Value<double?> endLng = const Value.absent(),
                 Value<String?> endAddress = const Value.absent(),
                 Value<String?> startTime = const Value.absent(),
+                Value<String> breaks = const Value.absent(),
+                Value<String> zones = const Value.absent(),
+                Value<String> orderMode = const Value.absent(),
+                Value<String?> optimizedAt = const Value.absent(),
+                Value<int> defaultDwellSeconds = const Value.absent(),
+                Value<int?> planMeters = const Value.absent(),
+                Value<int?> planDriveSeconds = const Value.absent(),
+                Value<bool> planEstimated = const Value.absent(),
+                Value<String?> sourceRouteId = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => RoutesCompanion(
                 id: id,
@@ -4966,6 +6962,15 @@ class $$RoutesTableTableManager
                 endLng: endLng,
                 endAddress: endAddress,
                 startTime: startTime,
+                breaks: breaks,
+                zones: zones,
+                orderMode: orderMode,
+                optimizedAt: optimizedAt,
+                defaultDwellSeconds: defaultDwellSeconds,
+                planMeters: planMeters,
+                planDriveSeconds: planDriveSeconds,
+                planEstimated: planEstimated,
+                sourceRouteId: sourceRouteId,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -4987,6 +6992,15 @@ class $$RoutesTableTableManager
                 Value<double?> endLng = const Value.absent(),
                 Value<String?> endAddress = const Value.absent(),
                 Value<String?> startTime = const Value.absent(),
+                Value<String> breaks = const Value.absent(),
+                Value<String> zones = const Value.absent(),
+                Value<String> orderMode = const Value.absent(),
+                Value<String?> optimizedAt = const Value.absent(),
+                Value<int> defaultDwellSeconds = const Value.absent(),
+                Value<int?> planMeters = const Value.absent(),
+                Value<int?> planDriveSeconds = const Value.absent(),
+                Value<bool> planEstimated = const Value.absent(),
+                Value<String?> sourceRouteId = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => RoutesCompanion.insert(
                 id: id,
@@ -5006,6 +7020,15 @@ class $$RoutesTableTableManager
                 endLng: endLng,
                 endAddress: endAddress,
                 startTime: startTime,
+                breaks: breaks,
+                zones: zones,
+                orderMode: orderMode,
+                optimizedAt: optimizedAt,
+                defaultDwellSeconds: defaultDwellSeconds,
+                planMeters: planMeters,
+                planDriveSeconds: planDriveSeconds,
+                planEstimated: planEstimated,
+                sourceRouteId: sourceRouteId,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -5065,6 +7088,11 @@ typedef $$StopsTableCreateCompanionBuilder = StopsCompanion Function({
   Value<String> packageSize,
   Value<int> packageCount,
   Value<String> status,
+  Value<int?> legSeconds,
+  Value<int?> legMeters,
+  Value<String?> legFrom,
+  Value<String?> zoneId,
+  Value<String?> voiceClipId,
   Value<int> rowid,
 });
 typedef $$StopsTableUpdateCompanionBuilder = StopsCompanion Function({
@@ -5093,6 +7121,11 @@ typedef $$StopsTableUpdateCompanionBuilder = StopsCompanion Function({
   Value<String> packageSize,
   Value<int> packageCount,
   Value<String> status,
+  Value<int?> legSeconds,
+  Value<int?> legMeters,
+  Value<String?> legFrom,
+  Value<String?> zoneId,
+  Value<String?> voiceClipId,
   Value<int> rowid,
 });
 
@@ -5226,6 +7259,31 @@ class $$StopsTableFilterComposer extends Composer<_$AppDatabase, $StopsTable> {
 
   ColumnFilters<String> get status => $composableBuilder(
     column: $table.status,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get legSeconds => $composableBuilder(
+    column: $table.legSeconds,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get legMeters => $composableBuilder(
+    column: $table.legMeters,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get legFrom => $composableBuilder(
+    column: $table.legFrom,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get zoneId => $composableBuilder(
+    column: $table.zoneId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get voiceClipId => $composableBuilder(
+    column: $table.voiceClipId,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -5363,6 +7421,31 @@ class $$StopsTableOrderingComposer
     column: $table.status,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<int> get legSeconds => $composableBuilder(
+    column: $table.legSeconds,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get legMeters => $composableBuilder(
+    column: $table.legMeters,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get legFrom => $composableBuilder(
+    column: $table.legFrom,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get zoneId => $composableBuilder(
+    column: $table.zoneId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get voiceClipId => $composableBuilder(
+    column: $table.voiceClipId,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$StopsTableAnnotationComposer
@@ -5472,6 +7555,25 @@ class $$StopsTableAnnotationComposer
 
   GeneratedColumn<String> get status =>
       $composableBuilder(column: $table.status, builder: (column) => column);
+
+  GeneratedColumn<int> get legSeconds => $composableBuilder(
+    column: $table.legSeconds,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get legMeters =>
+      $composableBuilder(column: $table.legMeters, builder: (column) => column);
+
+  GeneratedColumn<String> get legFrom =>
+      $composableBuilder(column: $table.legFrom, builder: (column) => column);
+
+  GeneratedColumn<String> get zoneId =>
+      $composableBuilder(column: $table.zoneId, builder: (column) => column);
+
+  GeneratedColumn<String> get voiceClipId => $composableBuilder(
+    column: $table.voiceClipId,
+    builder: (column) => column,
+  );
 }
 
 class $$StopsTableTableManager
@@ -5527,6 +7629,11 @@ class $$StopsTableTableManager
                 Value<String> packageSize = const Value.absent(),
                 Value<int> packageCount = const Value.absent(),
                 Value<String> status = const Value.absent(),
+                Value<int?> legSeconds = const Value.absent(),
+                Value<int?> legMeters = const Value.absent(),
+                Value<String?> legFrom = const Value.absent(),
+                Value<String?> zoneId = const Value.absent(),
+                Value<String?> voiceClipId = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => StopsCompanion(
                 id: id,
@@ -5554,6 +7661,11 @@ class $$StopsTableTableManager
                 packageSize: packageSize,
                 packageCount: packageCount,
                 status: status,
+                legSeconds: legSeconds,
+                legMeters: legMeters,
+                legFrom: legFrom,
+                zoneId: zoneId,
+                voiceClipId: voiceClipId,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -5583,6 +7695,11 @@ class $$StopsTableTableManager
                 Value<String> packageSize = const Value.absent(),
                 Value<int> packageCount = const Value.absent(),
                 Value<String> status = const Value.absent(),
+                Value<int?> legSeconds = const Value.absent(),
+                Value<int?> legMeters = const Value.absent(),
+                Value<String?> legFrom = const Value.absent(),
+                Value<String?> zoneId = const Value.absent(),
+                Value<String?> voiceClipId = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => StopsCompanion.insert(
                 id: id,
@@ -5610,6 +7727,11 @@ class $$StopsTableTableManager
                 packageSize: packageSize,
                 packageCount: packageCount,
                 status: status,
+                legSeconds: legSeconds,
+                legMeters: legMeters,
+                legFrom: legFrom,
+                zoneId: zoneId,
+                voiceClipId: voiceClipId,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -5641,6 +7763,586 @@ typedef $$StopsTableProcessedTableManager =
       $$StopsTableUpdateCompanionBuilder,
       (StopRow, BaseReferences<_$AppDatabase, $StopsTable, StopRow>),
       StopRow,
+      PrefetchHooks Function()
+    >;
+typedef $$ImportTemplatesTableCreateCompanionBuilder =
+    ImportTemplatesCompanion Function({
+      required String id,
+      Value<int> version,
+      required DateTime createdAt,
+      required DateTime updatedAt,
+      Value<String> name,
+      required String signature,
+      Value<String> mapping,
+      Value<int> headerRow,
+      Value<int> rowid,
+    });
+typedef $$ImportTemplatesTableUpdateCompanionBuilder =
+    ImportTemplatesCompanion Function({
+      Value<String> id,
+      Value<int> version,
+      Value<DateTime> createdAt,
+      Value<DateTime> updatedAt,
+      Value<String> name,
+      Value<String> signature,
+      Value<String> mapping,
+      Value<int> headerRow,
+      Value<int> rowid,
+    });
+
+class $$ImportTemplatesTableFilterComposer
+    extends Composer<_$AppDatabase, $ImportTemplatesTable> {
+  $$ImportTemplatesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get version => $composableBuilder(
+    column: $table.version,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get signature => $composableBuilder(
+    column: $table.signature,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get mapping => $composableBuilder(
+    column: $table.mapping,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get headerRow => $composableBuilder(
+    column: $table.headerRow,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$ImportTemplatesTableOrderingComposer
+    extends Composer<_$AppDatabase, $ImportTemplatesTable> {
+  $$ImportTemplatesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get version => $composableBuilder(
+    column: $table.version,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get signature => $composableBuilder(
+    column: $table.signature,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get mapping => $composableBuilder(
+    column: $table.mapping,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get headerRow => $composableBuilder(
+    column: $table.headerRow,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$ImportTemplatesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $ImportTemplatesTable> {
+  $$ImportTemplatesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<int> get version =>
+      $composableBuilder(column: $table.version, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<String> get signature =>
+      $composableBuilder(column: $table.signature, builder: (column) => column);
+
+  GeneratedColumn<String> get mapping =>
+      $composableBuilder(column: $table.mapping, builder: (column) => column);
+
+  GeneratedColumn<int> get headerRow =>
+      $composableBuilder(column: $table.headerRow, builder: (column) => column);
+}
+
+class $$ImportTemplatesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $ImportTemplatesTable,
+          ImportTemplateRow,
+          $$ImportTemplatesTableFilterComposer,
+          $$ImportTemplatesTableOrderingComposer,
+          $$ImportTemplatesTableAnnotationComposer,
+          $$ImportTemplatesTableCreateCompanionBuilder,
+          $$ImportTemplatesTableUpdateCompanionBuilder,
+          (
+            ImportTemplateRow,
+            BaseReferences<
+              _$AppDatabase,
+              $ImportTemplatesTable,
+              ImportTemplateRow
+            >,
+          ),
+          ImportTemplateRow,
+          PrefetchHooks Function()
+        > {
+  $$ImportTemplatesTableTableManager(
+    _$AppDatabase db,
+    $ImportTemplatesTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$ImportTemplatesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$ImportTemplatesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$ImportTemplatesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<int> version = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<String> signature = const Value.absent(),
+                Value<String> mapping = const Value.absent(),
+                Value<int> headerRow = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ImportTemplatesCompanion(
+                id: id,
+                version: version,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                name: name,
+                signature: signature,
+                mapping: mapping,
+                headerRow: headerRow,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                Value<int> version = const Value.absent(),
+                required DateTime createdAt,
+                required DateTime updatedAt,
+                Value<String> name = const Value.absent(),
+                required String signature,
+                Value<String> mapping = const Value.absent(),
+                Value<int> headerRow = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ImportTemplatesCompanion.insert(
+                id: id,
+                version: version,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                name: name,
+                signature: signature,
+                mapping: mapping,
+                headerRow: headerRow,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$ImportTemplatesTable, ImportTemplateRow>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $ImportTemplatesTable,
+                    ImportTemplateRow
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$ImportTemplatesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $ImportTemplatesTable,
+      ImportTemplateRow,
+      $$ImportTemplatesTableFilterComposer,
+      $$ImportTemplatesTableOrderingComposer,
+      $$ImportTemplatesTableAnnotationComposer,
+      $$ImportTemplatesTableCreateCompanionBuilder,
+      $$ImportTemplatesTableUpdateCompanionBuilder,
+      (
+        ImportTemplateRow,
+        BaseReferences<_$AppDatabase, $ImportTemplatesTable, ImportTemplateRow>,
+      ),
+      ImportTemplateRow,
+      PrefetchHooks Function()
+    >;
+typedef $$VoiceClipsTableCreateCompanionBuilder = VoiceClipsCompanion Function({
+  required String id,
+  Value<int> version,
+  required DateTime createdAt,
+  required DateTime updatedAt,
+  required String routeId,
+  Value<int> durationMs,
+  Value<String> status,
+  Value<String> transcript,
+  Value<String?> localPath,
+  Value<bool> stopsCreated,
+  Value<int> rowid,
+});
+typedef $$VoiceClipsTableUpdateCompanionBuilder = VoiceClipsCompanion Function({
+  Value<String> id,
+  Value<int> version,
+  Value<DateTime> createdAt,
+  Value<DateTime> updatedAt,
+  Value<String> routeId,
+  Value<int> durationMs,
+  Value<String> status,
+  Value<String> transcript,
+  Value<String?> localPath,
+  Value<bool> stopsCreated,
+  Value<int> rowid,
+});
+
+class $$VoiceClipsTableFilterComposer
+    extends Composer<_$AppDatabase, $VoiceClipsTable> {
+  $$VoiceClipsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get version => $composableBuilder(
+    column: $table.version,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get routeId => $composableBuilder(
+    column: $table.routeId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get durationMs => $composableBuilder(
+    column: $table.durationMs,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get transcript => $composableBuilder(
+    column: $table.transcript,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get localPath => $composableBuilder(
+    column: $table.localPath,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get stopsCreated => $composableBuilder(
+    column: $table.stopsCreated,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$VoiceClipsTableOrderingComposer
+    extends Composer<_$AppDatabase, $VoiceClipsTable> {
+  $$VoiceClipsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get version => $composableBuilder(
+    column: $table.version,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get routeId => $composableBuilder(
+    column: $table.routeId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get durationMs => $composableBuilder(
+    column: $table.durationMs,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get transcript => $composableBuilder(
+    column: $table.transcript,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get localPath => $composableBuilder(
+    column: $table.localPath,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get stopsCreated => $composableBuilder(
+    column: $table.stopsCreated,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$VoiceClipsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $VoiceClipsTable> {
+  $$VoiceClipsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<int> get version =>
+      $composableBuilder(column: $table.version, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  GeneratedColumn<String> get routeId =>
+      $composableBuilder(column: $table.routeId, builder: (column) => column);
+
+  GeneratedColumn<int> get durationMs => $composableBuilder(
+    column: $table.durationMs,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get status =>
+      $composableBuilder(column: $table.status, builder: (column) => column);
+
+  GeneratedColumn<String> get transcript => $composableBuilder(
+    column: $table.transcript,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get localPath =>
+      $composableBuilder(column: $table.localPath, builder: (column) => column);
+
+  GeneratedColumn<bool> get stopsCreated => $composableBuilder(
+    column: $table.stopsCreated,
+    builder: (column) => column,
+  );
+}
+
+class $$VoiceClipsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $VoiceClipsTable,
+          VoiceClipRow,
+          $$VoiceClipsTableFilterComposer,
+          $$VoiceClipsTableOrderingComposer,
+          $$VoiceClipsTableAnnotationComposer,
+          $$VoiceClipsTableCreateCompanionBuilder,
+          $$VoiceClipsTableUpdateCompanionBuilder,
+          (
+            VoiceClipRow,
+            BaseReferences<_$AppDatabase, $VoiceClipsTable, VoiceClipRow>,
+          ),
+          VoiceClipRow,
+          PrefetchHooks Function()
+        > {
+  $$VoiceClipsTableTableManager(_$AppDatabase db, $VoiceClipsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$VoiceClipsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$VoiceClipsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$VoiceClipsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<int> version = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<String> routeId = const Value.absent(),
+                Value<int> durationMs = const Value.absent(),
+                Value<String> status = const Value.absent(),
+                Value<String> transcript = const Value.absent(),
+                Value<String?> localPath = const Value.absent(),
+                Value<bool> stopsCreated = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => VoiceClipsCompanion(
+                id: id,
+                version: version,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                routeId: routeId,
+                durationMs: durationMs,
+                status: status,
+                transcript: transcript,
+                localPath: localPath,
+                stopsCreated: stopsCreated,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                Value<int> version = const Value.absent(),
+                required DateTime createdAt,
+                required DateTime updatedAt,
+                required String routeId,
+                Value<int> durationMs = const Value.absent(),
+                Value<String> status = const Value.absent(),
+                Value<String> transcript = const Value.absent(),
+                Value<String?> localPath = const Value.absent(),
+                Value<bool> stopsCreated = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => VoiceClipsCompanion.insert(
+                id: id,
+                version: version,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                routeId: routeId,
+                durationMs: durationMs,
+                status: status,
+                transcript: transcript,
+                localPath: localPath,
+                stopsCreated: stopsCreated,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$VoiceClipsTable, VoiceClipRow>(table),
+                  BaseReferences<_$AppDatabase, $VoiceClipsTable, VoiceClipRow>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$VoiceClipsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $VoiceClipsTable,
+      VoiceClipRow,
+      $$VoiceClipsTableFilterComposer,
+      $$VoiceClipsTableOrderingComposer,
+      $$VoiceClipsTableAnnotationComposer,
+      $$VoiceClipsTableCreateCompanionBuilder,
+      $$VoiceClipsTableUpdateCompanionBuilder,
+      (
+        VoiceClipRow,
+        BaseReferences<_$AppDatabase, $VoiceClipsTable, VoiceClipRow>,
+      ),
+      VoiceClipRow,
       PrefetchHooks Function()
     >;
 typedef $$OutboxTableCreateCompanionBuilder = OutboxCompanion Function({
@@ -6283,6 +8985,10 @@ class $AppDatabaseManager {
       $$RoutesTableTableManager(_db, _db.routes);
   $$StopsTableTableManager get stops =>
       $$StopsTableTableManager(_db, _db.stops);
+  $$ImportTemplatesTableTableManager get importTemplates =>
+      $$ImportTemplatesTableTableManager(_db, _db.importTemplates);
+  $$VoiceClipsTableTableManager get voiceClips =>
+      $$VoiceClipsTableTableManager(_db, _db.voiceClips);
   $$OutboxTableTableManager get outbox =>
       $$OutboxTableTableManager(_db, _db.outbox);
   $$RejectionsTableTableManager get rejections =>

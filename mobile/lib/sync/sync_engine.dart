@@ -133,7 +133,13 @@ class SyncEngine {
 
   Future<void> _pull({required bool full}) async {
     var cursor = full ? 0 : int.tryParse(await db.getKv(_cursorKey) ?? '') ?? 0;
-    final seen = <String, Set<String>>{Entities.stopType: {}, Entities.route: {}, Entities.stop: {}};
+    final seen = <String, Set<String>>{
+      Entities.stopType: {},
+      Entities.route: {},
+      Entities.stop: {},
+      Entities.importTemplate: {},
+      Entities.voiceClip: {},
+    };
     while (true) {
       final page = await api.get('/v1/sync/pull', query: {'since': cursor, 'limit': pullPage}) as Map<String, dynamic>;
       final next = page['cursor'] as int;
@@ -147,6 +153,12 @@ class SyncEngine {
         }
         for (final row in (page['stops'] as List)) {
           await _applyServerRow(Entities.stop, row as Map<String, dynamic>, seen);
+        }
+        for (final row in ((page['importTemplates'] ?? const []) as List)) {
+          await _applyServerRow(Entities.importTemplate, row as Map<String, dynamic>, seen);
+        }
+        for (final row in ((page['voiceClips'] ?? const []) as List)) {
+          await _applyServerRow(Entities.voiceClip, row as Map<String, dynamic>, seen);
         }
         await db.setKv(_cursorKey, '$next');
       });
@@ -184,7 +196,13 @@ class SyncEngine {
   Future<void> _dropRowsTheServerDoesNotHave(Map<String, Set<String>> seen) async {
     final pendingIds = (await db.select(db.outbox).get()).map((o) => o.entityId).toSet();
     await db.transaction(() async {
-      for (final (entity, table) in [(Entities.stop, 'stops'), (Entities.route, 'routes'), (Entities.stopType, 'stop_types')]) {
+      for (final (entity, table) in [
+        (Entities.stop, 'stops'),
+        (Entities.voiceClip, 'voice_clips'),
+        (Entities.route, 'routes'),
+        (Entities.stopType, 'stop_types'),
+        (Entities.importTemplate, 'import_templates'),
+      ]) {
         final rows = await db.customSelect('SELECT id FROM $table').get();
         for (final r in rows) {
           final id = r.read<String>('id');

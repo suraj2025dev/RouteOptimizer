@@ -42,6 +42,18 @@ class Routes extends Table with SyncColumns {
   RealColumn get endLng => real().nullable()();
   TextColumn get endAddress => text().nullable()();
   TextColumn get startTime => text().nullable()();
+  // Milestone 2 (schema 2)
+  /// JSON list: [{id, durationMinutes, windowStart, windowEnd, plannedStart?, afterStopId?}]
+  TextColumn get breaks => text().withDefault(const Constant('[]'))();
+  /// JSON list: [{id, name, color, order, polygon: [[lat, lng], ...]}]
+  TextColumn get zones => text().withDefault(const Constant('[]'))();
+  TextColumn get orderMode => text().withDefault(const Constant('manual'))();
+  TextColumn get optimizedAt => text().nullable()();
+  IntColumn get defaultDwellSeconds => integer().withDefault(const Constant(120))();
+  IntColumn get planMeters => integer().nullable()();
+  IntColumn get planDriveSeconds => integer().nullable()();
+  BoolColumn get planEstimated => boolean().withDefault(const Constant(false))();
+  TextColumn get sourceRouteId => text().nullable()();
 }
 
 @DataClassName('StopRow')
@@ -69,6 +81,37 @@ class Stops extends Table with SyncColumns {
   TextColumn get packageSize => text().withDefault(const Constant(''))();
   IntColumn get packageCount => integer().withDefault(const Constant(1))();
   TextColumn get status => text().withDefault(const Constant('pending'))();
+  // Milestone 2 (schema 2)
+  IntColumn get legSeconds => integer().nullable()();
+  IntColumn get legMeters => integer().nullable()();
+  /// 'start' or the id of the stop the leg was measured from.
+  TextColumn get legFrom => text().nullable()();
+  TextColumn get zoneId => text().nullable()();
+  /// The voice clip this stop was dictated in (schema 3).
+  TextColumn get voiceClipId => text().nullable()();
+}
+
+@DataClassName('ImportTemplateRow')
+class ImportTemplates extends Table with SyncColumns {
+  TextColumn get name => text().withDefault(const Constant(''))();
+  TextColumn get signature => text()();
+  /// JSON object: stop field → column index.
+  TextColumn get mapping => text().withDefault(const Constant('{}'))();
+  IntColumn get headerRow => integer().withDefault(const Constant(0))();
+}
+
+/// Dictation recordings (schema 3). The audio file lives in the app's documents folder until uploaded and is kept
+/// for playback.
+@DataClassName('VoiceClipRow')
+class VoiceClips extends Table with SyncColumns {
+  TextColumn get routeId => text()();
+  IntColumn get durationMs => integer().withDefault(const Constant(0))();
+  /// pending (not uploaded), uploaded (waiting for text), done, failed.
+  TextColumn get status => text().withDefault(const Constant('pending'))();
+  TextColumn get transcript => text().withDefault(const Constant(''))();
+  TextColumn get localPath => text().nullable()();
+  /// Set once the addresses in the transcript have been turned into stops.
+  BoolColumn get stopsCreated => boolean().withDefault(const Constant(false))();
 }
 
 /// Changes made on this phone that the server has not confirmed yet, in the order they were made.
@@ -110,12 +153,12 @@ class Kv extends Table {
   Set<Column> get primaryKey => {key};
 }
 
-@DriftDatabase(tables: [StopTypes, Routes, Stops, Outbox, Rejections, Kv])
+@DriftDatabase(tables: [StopTypes, Routes, Stops, ImportTemplates, VoiceClips, Outbox, Rejections, Kv])
 class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? driftDatabase(name: 'route_optimizer'));
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -124,6 +167,22 @@ class AppDatabase extends _$AppDatabase {
           await customStatement('CREATE INDEX stops_route_ix ON stops (route_id, sequence)');
           await customStatement('CREATE INDEX stops_reference_ix ON stops (reference_number)');
           await customStatement('CREATE INDEX outbox_entity_ix ON outbox (entity_id)');
+        },
+        onUpgrade: (m, from, to) async {
+          if (from < 2) {
+            for (final c in [routes.breaks, routes.zones, routes.orderMode, routes.optimizedAt, routes.defaultDwellSeconds, routes.planMeters,
+              routes.planDriveSeconds, routes.planEstimated, routes.sourceRouteId]) {
+              await m.addColumn(routes, c);
+            }
+            for (final c in [stops.legSeconds, stops.legMeters, stops.legFrom, stops.zoneId]) {
+              await m.addColumn(stops, c);
+            }
+            await m.createTable(importTemplates);
+          }
+          if (from < 3) {
+            await m.addColumn(stops, stops.voiceClipId);
+            await m.createTable(voiceClips);
+          }
         },
       );
 

@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:google_mlkit_text_recognition/google_mlkit_text_recognition.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/address/address.dart';
@@ -12,6 +14,7 @@ import '../map/pin_drop_screen.dart';
 import '../routes/route_screen.dart';
 import '../routes/routes_screen.dart';
 import 'geocode.dart';
+import 'label_parser.dart';
 
 /// Fast stop entry: type, pick a result, the stop is added and the box is ready for the next address.
 class AddStopScreen extends ConsumerStatefulWidget {
@@ -32,6 +35,36 @@ class _AddStopScreenState extends ConsumerState<AddStopScreen> {
   String? _typeId;
   int _added = 0;
   int _searchId = 0;
+
+  /// Name, phone and reference read from a parcel label; added to the next stop, then cleared.
+  LabelInfo? _label;
+  bool _scanning = false;
+
+  Future<void> _scanLabel() async {
+    final img = await ImagePicker().pickImage(source: ImageSource.camera, imageQuality: 90, maxWidth: 2000);
+    if (img == null || !mounted) return;
+    setState(() => _scanning = true);
+    final recognizer = TextRecognizer();
+    try {
+      final text = await recognizer.processImage(InputImage.fromFilePath(img.path));
+      final info = LabelParser.parse([for (final b in text.blocks) for (final l in b.lines) l.text]);
+      if (!mounted) return;
+      if (info.addressText.isEmpty) {
+        showSnack(context, 'No text found on the label. Try again in better light.');
+        return;
+      }
+      setState(() {
+        _label = info;
+        _text.text = info.addressText;
+      });
+      await _search(info.addressText);
+    } catch (e) {
+      if (mounted) showSnack(context, 'Could not read the label: ${errorText(e)}');
+    } finally {
+      await recognizer.close();
+      if (mounted) setState(() => _scanning = false);
+    }
+  }
 
   @override
   void dispose() {
@@ -88,7 +121,9 @@ class _AddStopScreenState extends ConsumerState<AddStopScreen> {
           lng: lng,
           locationStatus: status,
           type: _type(types),
+          extra: _label?.stopFields ?? const {},
         );
+    _label = null;
     ref.read(syncEngineProvider).schedule();
     if (!mounted) return;
     setState(() {
@@ -131,6 +166,11 @@ class _AddStopScreenState extends ConsumerState<AddStopScreen> {
     final current = _type(types);
     return Scaffold(
       appBar: AppBar(title: Text(_added == 0 ? 'Add stops' : 'Add stops ($_added added)'), actions: [
+        IconButton(
+          tooltip: 'Scan a parcel label',
+          onPressed: _scanning ? null : _scanLabel,
+          icon: _scanning ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.document_scanner_outlined),
+        ),
         TextButton(onPressed: () => Navigator.pop(context), child: const Text('Done')),
       ]),
       body: Column(children: [
@@ -153,12 +193,22 @@ class _AddStopScreenState extends ConsumerState<AddStopScreen> {
                       ? null
                       : IconButton(icon: const Icon(Icons.clear), onPressed: () => setState(() {
                             _text.clear();
+                            _label = null;
                             _results = [];
                             _error = null;
                           })),
             ),
           ),
         ),
+        if (_label != null && _label!.stopFields.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: InputChip(
+              avatar: const Icon(Icons.label_outline, size: 18),
+              label: Text('From label: ${[_label!.name, _label!.phone, _label!.reference].whereType<String>().join(' · ')}', overflow: TextOverflow.ellipsis),
+              onDeleted: () => setState(() => _label = null),
+            ),
+          ),
         if (types.isNotEmpty)
           SizedBox(
             height: 48,

@@ -52,6 +52,13 @@ class ApiClient {
   Future<dynamic> patch(String path, {Object? body, bool auth = true}) =>
       _send(() => _dio.patch(path, data: body, options: _opts(auth)), auth);
 
+  /// Uploads one file as multipart field "file". Longer timeout: manifests can be several megabytes.
+  Future<dynamic> postFile(String path, List<int> bytes, String fileName) => _send(
+      () => _dio.post(path,
+          data: FormData.fromMap({'file': MultipartFile.fromBytes(bytes, filename: fileName)}),
+          options: _opts(true).copyWith(contentType: 'multipart/form-data', sendTimeout: const Duration(minutes: 2), receiveTimeout: const Duration(minutes: 2))),
+      true);
+
   Options _opts(bool auth) => Options(headers: {
         if (auth && _tokens.accessToken != null) 'authorization': 'Bearer ${_tokens.accessToken}',
       });

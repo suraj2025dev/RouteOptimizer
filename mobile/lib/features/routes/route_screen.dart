@@ -5,11 +5,15 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/address/address_formatter.dart';
 import '../../data/db/database.dart';
 import '../../data/queries.dart';
+import '../../data/timeline.dart';
 import '../../providers.dart';
 import '../../widgets/common.dart';
 import '../map/route_map.dart';
 import '../stops/add_stop_screen.dart';
 import '../stops/package_finder.dart';
+import 'plan_sheet.dart';
+import 'planning.dart';
+import 'route_tools.dart';
 import 'routes_screen.dart';
 
 final routeProvider = StreamProvider.family<RouteRow?, String>((ref, id) => ref.watch(queriesProvider).watchRoute(id));
@@ -37,6 +41,7 @@ class RouteScreen extends ConsumerWidget {
               tooltip: 'Find a package',
               onPressed: () => showPackageFinder(context, routeId),
             ),
+            if (route != null) RouteMenu(route: route, stops: stops.value ?? const []),
           ],
           bottom: const TabBar(tabs: [Tab(icon: Icon(Icons.list), text: 'Stops'), Tab(icon: Icon(Icons.map), text: 'Map')]),
         ),
@@ -51,10 +56,12 @@ class RouteScreen extends ConsumerWidget {
             child: stops.when(
               loading: () => const Center(child: CircularProgressIndicator()),
               error: (e, _) => Center(child: Text(errorText(e))),
-              data: (list) => TabBarView(physics: const NeverScrollableScrollPhysics(), children: [
-                _StopList(routeId: routeId, stops: list),
-                RouteMap(stops: list, onStopTap: (s) => context.push('/routes/$routeId/stops/${s.id}')),
-              ]),
+              data: (list) => route == null
+                  ? const SizedBox.shrink()
+                  : TabBarView(physics: const NeverScrollableScrollPhysics(), children: [
+                      _StopList(route: route, stops: list),
+                      RouteMap(route: route, stops: list, onStopTap: (s) => context.push('/routes/$routeId/stops/${s.id}')),
+                    ]),
             ),
           ),
         ]),
@@ -64,28 +71,34 @@ class RouteScreen extends ConsumerWidget {
 }
 
 class _StopList extends ConsumerWidget {
-  const _StopList({required this.routeId, required this.stops});
-  final String routeId;
+  const _StopList({required this.route, required this.stops});
+  final RouteRow route;
   final List<StopRow> stops;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     if (stops.isEmpty) {
-      return const Center(child: Padding(padding: EdgeInsets.all(32), child: Text('No stops yet. Tap “Add stops” to search an address or drop a pin.', textAlign: TextAlign.center)));
+      return const Center(child: Padding(padding: EdgeInsets.all(32), child: Text('No stops yet. Tap “Add stops” to search an address, drop a pin, scan, dictate or import a file.', textAlign: TextAlign.center)));
     }
     final types = {for (final t in ref.watch(stopTypesProvider).value ?? <StopTypeRow>[]) t.id: t};
-    final missing = stops.where((s) => !s.hasLocation).length;
+    final pos = ref.watch(positionProvider).value;
+    final country = ref.watch(sessionProvider)?.countryCode ?? 'NP';
+    final timeline = TimelineCalculator.compute(
+      route: route,
+      stops: stops.where((s) => s.status == 'pending').toList(),
+      startSeconds: Planner.startSecondsOf(route),
+      startLat: route.startMode == 'address' ? route.startLat : pos?.lat,
+      startLng: route.startMode == 'address' ? route.startLng : pos?.lng,
+      countryCode: country,
+    );
+    final eta = {for (final e in timeline.entries) e.stop.id: e};
+    final breaksAfter = <String?, List<TimelineBreak>>{};
+    for (final b in timeline.breaks) {
+      breaksAfter.putIfAbsent(b.afterStopId, () => []).add(b);
+    }
     final confirm = stops.where((s) => s.needsConfirm).length;
     return Column(children: [
-      if (missing + confirm > 0)
-        ListTile(
-          dense: true,
-          leading: const Icon(Icons.wrong_location_outlined),
-          title: Text([
-            if (confirm > 0) '$confirm stop${confirm == 1 ? '' : 's'} to confirm on the map',
-            if (missing > 0) '$missing without a location',
-          ].join(' · ')),
-        ),
+      _PlanHeader(route: route, stops: stops, timeline: timeline, confirm: confirm),
       Expanded(
         child: ReorderableListView.builder(
           padding: const EdgeInsets.only(bottom: 96),
@@ -95,17 +108,120 @@ class _StopList extends ConsumerWidget {
             final item = list.removeAt(from);
             list.insert(to, item);
             await ref.read(stopActionsProvider).reorder(list);
+            await ref.read(plannerProvider).markManual(route);
             ref.read(syncEngineProvider).schedule();
           },
-          itemBuilder: (_, i) => StopCard(key: ValueKey(stops[i].id), index: i, stop: stops[i], type: types[stops[i].stopTypeId], routeId: routeId),
+          itemBuilder: (_, i) => Column(
+            key: ValueKey(stops[i].id),
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (i == 0) for (final b in breaksAfter[null] ?? const <TimelineBreak>[]) _BreakRow(b),
+              StopCard(index: i, stop: stops[i], type: types[stops[i].stopTypeId], routeId: route.id, eta: eta[stops[i].id]),
+              for (final b in breaksAfter[stops[i].id] ?? const <TimelineBreak>[]) _BreakRow(b),
+            ],
+          ),
         ),
       ),
     ]);
   }
 }
 
+class _PlanHeader extends ConsumerStatefulWidget {
+  const _PlanHeader({required this.route, required this.stops, required this.timeline, required this.confirm});
+  final RouteRow route;
+  final List<StopRow> stops;
+  final Timeline timeline;
+  final int confirm;
+  @override
+  ConsumerState<_PlanHeader> createState() => _PlanHeaderState();
+}
+
+class _PlanHeaderState extends ConsumerState<_PlanHeader> {
+  bool _busy = false;
+
+  Future<void> _optimize() async {
+    setState(() => _busy = true);
+    try {
+      final r = await ref.read(plannerProvider).optimize(widget.route, widget.stops);
+      if (!mounted) return;
+      final notes = [
+        ...r.warnings,
+        if (r.unplanned > 0) '${r.unplanned} stop${r.unplanned == 1 ? '' : 's'} without a location stay at the end.',
+      ];
+      showSnack(context, notes.isEmpty ? 'Route optimised.' : notes.join(' '));
+    } on StateError catch (e) {
+      if (mounted) showSnack(context, e.message);
+    } catch (e) {
+      if (mounted) showSnack(context, errorText(e));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = widget.timeline;
+    final theme = Theme.of(context);
+    final optimized = widget.route.orderMode == 'optimized';
+    final km = (t.totalMeters / 1000).toStringAsFixed(t.totalMeters < 10000 ? 1 : 0);
+    final approx = t.anyEstimated ? '~' : '';
+    return Card(
+      margin: const EdgeInsets.fromLTRB(12, 8, 12, 4),
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            Chip(
+              avatar: Icon(optimized ? Icons.auto_awesome : Icons.pan_tool_alt_outlined, size: 16),
+              label: Text(optimized ? 'Optimised' : 'Manual order'),
+              visualDensity: VisualDensity.compact,
+            ),
+            const Spacer(),
+            IconButton(tooltip: 'Plan settings', icon: const Icon(Icons.tune), onPressed: () => showPlanSheet(context, widget.route)),
+            FilledButton.icon(
+              onPressed: _busy ? null : _optimize,
+              icon: _busy ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.auto_awesome),
+              label: Text(_busy ? 'Optimising…' : 'Optimise'),
+            ),
+          ]),
+          if (t.entries.isNotEmpty)
+            Text(
+              '${t.entries.length} stops · $approx$km km · drive $approx${TimelineCalculator.duration(t.driveSeconds)} · finish $approx${TimelineCalculator.clock(t.finish)}',
+              style: theme.textTheme.bodyMedium,
+            ),
+          if (t.lateCount > 0)
+            Text('${t.lateCount} stop${t.lateCount == 1 ? '' : 's'} will be late', style: TextStyle(color: theme.colorScheme.error, fontWeight: FontWeight.w600)),
+          if (widget.confirm + t.unplanned > 0)
+            Text(
+              [
+                if (widget.confirm > 0) '${widget.confirm} to confirm on the map',
+                if (t.unplanned > 0) '${t.unplanned} without a location',
+              ].join(' · '),
+              style: theme.textTheme.bodySmall,
+            ),
+        ]),
+      ),
+    );
+  }
+}
+
+class _BreakRow extends StatelessWidget {
+  const _BreakRow(this.b);
+  final TimelineBreak b;
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 2),
+        child: Row(children: [
+          const Icon(Icons.free_breakfast_outlined, size: 18),
+          const SizedBox(width: 8),
+          Text('Break ${TimelineCalculator.clock(b.start)} · ${b.durationSeconds ~/ 60} min', style: Theme.of(context).textTheme.bodyMedium),
+        ]),
+      );
+}
+
 class StopCard extends StatelessWidget {
-  const StopCard({super.key, required this.index, required this.stop, required this.type, required this.routeId});
+  const StopCard({super.key, required this.index, required this.stop, required this.type, required this.routeId, this.eta});
+  final TimelineEntry? eta;
   final int index;
   final StopRow stop;
   final StopTypeRow? type;
@@ -116,7 +232,27 @@ class StopCard extends StatelessWidget {
     final lines = AddressFormatter.lines(stop.addr);
     final theme = Theme.of(context);
     final color = type == null ? theme.colorScheme.primary : parseColor(type!.color);
+    final e = eta;
     final chips = <Widget>[
+      if (stop.status != 'pending')
+        _chip(context, stop.status == 'delivered' ? 'Delivered' : 'Failed', stop.status == 'delivered' ? Colors.green : theme.colorScheme.error),
+      if (e != null)
+        _chip(
+          context,
+          '${e.estimated ? '~' : ''}${TimelineCalculator.clock(e.arrival)}${e.waitSeconds > 60 ? ' (wait ${e.waitSeconds ~/ 60}m)' : ''}',
+          switch (e.status) {
+            EtaStatus.late => theme.colorScheme.error,
+            EtaStatus.atRisk => Colors.orange.shade800,
+            EtaStatus.onTime || EtaStatus.early => Colors.green.shade700,
+            EtaStatus.noWindow => theme.colorScheme.primary,
+          },
+          icon: switch (e.status) {
+            EtaStatus.late => Icons.error_outline,
+            EtaStatus.atRisk => Icons.warning_amber,
+            EtaStatus.onTime || EtaStatus.early => Icons.check_circle_outline,
+            EtaStatus.noWindow => Icons.access_time,
+          },
+        ),
       if (type != null && !type!.builtIn || type?.kind == 'pickup') _chip(context, type!.name, color),
       if (stop.orderPin != 'none') _chip(context, switch (stop.orderPin) { 'first' => 'First', 'last' => 'Last', _ => 'ASAP' }, theme.colorScheme.secondary),
       for (final w in stop.windows) _chip(context, w.replaceAll('-', '–'), theme.colorScheme.tertiary, icon: Icons.schedule),

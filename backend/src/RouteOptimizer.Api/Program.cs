@@ -94,6 +94,7 @@ app.MapAuth();
 app.MapSync();
 app.MapMaps();
 app.MapOptimize();
+app.MapImport();
 
 app.Run();
 

@@ -52,6 +52,17 @@ class Address {
 
   String encode() => jsonEncode(toJson());
 
+  /// This address with its blank parts filled from [other] (e.g. a search result). Parts already set are kept.
+  Address fillFrom(Address other) => Address(
+        line1: line1.isNotEmpty ? line1 : other.line1,
+        line2: line2.isNotEmpty ? line2 : other.line2,
+        locality: locality.isNotEmpty ? locality : other.locality,
+        city: city.isNotEmpty ? city : other.city,
+        region: region.isNotEmpty ? region : other.region,
+        postcode: postcode.isNotEmpty ? postcode : other.postcode,
+        countryCode: countryCode.isNotEmpty ? countryCode : other.countryCode,
+      );
+
   Address copyWith({String? line1, String? line2, String? locality, String? city, String? region, String? postcode, String? countryCode}) =>
       Address(
         line1: line1 ?? this.line1,

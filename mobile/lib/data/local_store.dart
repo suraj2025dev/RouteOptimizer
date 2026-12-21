@@ -10,17 +10,24 @@ abstract class Entities {
   static const stopType = 'stop_type';
   static const route = 'route';
   static const stop = 'stop';
+  static const importTemplate = 'import_template';
+  static const voiceClip = 'voice_clip';
 }
 
 /// The fields of each synced entity (wire names). Writes with any other field are a programming error.
 const syncedFields = <String, List<String>>{
   Entities.stopType: ['name', 'kind', 'builtIn', 'color', 'defaultOrderPin', 'defaultDwellSeconds', 'defaultWindowStart', 'defaultWindowEnd', 'sortOrder'],
-  Entities.route: ['name', 'routeDate', 'status', 'notes', 'startMode', 'startLat', 'startLng', 'startAddress', 'endMode', 'endLat', 'endLng', 'endAddress', 'startTime'],
+  Entities.route: [
+    'name', 'routeDate', 'status', 'notes', 'startMode', 'startLat', 'startLng', 'startAddress', 'endMode', 'endLat', 'endLng', 'endAddress', 'startTime',
+    'breaks', 'zones', 'orderMode', 'optimizedAt', 'defaultDwellSeconds', 'planMeters', 'planDriveSeconds', 'planEstimated', 'sourceRouteId',
+  ],
   Entities.stop: [
     'routeId', 'stopTypeId', 'sequence', 'address', 'lat', 'lng', 'locationStatus', 'recipientName', 'phone', 'notes', 'accessCode',
     'referenceNumber', 'orderPin', 'dwellSeconds', 'timeWindows', 'packageLongitudinal', 'packageSide', 'packageLevel', 'packageSize',
-    'packageCount', 'status',
+    'packageCount', 'status', 'legSeconds', 'legMeters', 'legFrom', 'zoneId', 'voiceClipId',
   ],
+  Entities.importTemplate: ['name', 'signature', 'mapping', 'headerRow'],
+  Entities.voiceClip: ['routeId', 'durationMs', 'status', 'transcript', 'stopsCreated'],
 };
 
 /// Fields the phone may not send (the server owns them).
@@ -38,6 +45,8 @@ class LocalStore {
         Entities.stopType => db.stopTypes,
         Entities.route => db.routes,
         Entities.stop => db.stops,
+        Entities.importTemplate => db.importTemplates,
+        Entities.voiceClip => db.voiceClips,
         _ => throw ArgumentError('Unknown entity $entity'),
       };
 
@@ -78,6 +87,7 @@ class LocalStore {
   Future<void> deleteLocal(String entity, String id) async {
     if (entity == Entities.route) {
       await db.customUpdate('DELETE FROM stops WHERE route_id = ?', variables: [Variable(id)], updates: {db.stops});
+      await db.customUpdate('DELETE FROM voice_clips WHERE route_id = ?', variables: [Variable(id)], updates: {db.voiceClips});
     }
     if (entity == Entities.stopType) {
       await db.customUpdate('UPDATE stops SET stop_type_id = NULL WHERE stop_type_id = ?', variables: [Variable(id)], updates: {db.stops});
@@ -116,7 +126,7 @@ class LocalStore {
 
   static Variable _toSql(String field, Object? v) {
     if (v == null) return const Variable(null);
-    if (field == 'address' || field == 'timeWindows') return Variable(jsonEncode(v));
+    if (v is Map || v is List) return Variable(jsonEncode(v));
     if (v is bool) return Variable(v);
     if (v is int) return Variable(v);
     if (v is double) return Variable(v);
