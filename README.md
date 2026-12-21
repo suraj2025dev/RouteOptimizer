@@ -7,7 +7,7 @@ Built in four milestones from `spoke_route_planner_ai_agent_skills.md`. Countrie
 |---|---|---|
 | 1 Foundation | Sign-in, offline sync, automatic light/dark theme, routes, stops, stop types, Package Finder, address search, map pin drop | done |
 | 2 Planning | Voice, camera and file import, route optimiser, time windows, breaks, lasso zones | done |
-| 3 On the road | Navigation and hand-off to Google Maps/Waze, delivered/failed with proof, driver-to-driver transfer, 10-stop free plan and Google Play subscriptions | |
+| 3 On the road | Navigation and hand-off to Google Maps/Waze, delivered/failed with proof, driver-to-driver transfer, 10-stop free plan and Google Play subscriptions | **done, waiting for your review** |
 | 4 Release | Emulator tests, signed release bundle, Google Play checklist | |
 
 ## Why these map services (cost)
