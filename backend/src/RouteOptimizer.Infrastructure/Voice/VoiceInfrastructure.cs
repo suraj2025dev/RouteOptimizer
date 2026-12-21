@@ -72,6 +72,12 @@ public class DiskFileStore(string root)
         if (!full.StartsWith(_root + Path.DirectorySeparatorChar, StringComparison.Ordinal) || !File.Exists(full)) return null;
         return File.OpenRead(full);
     }
+
+    public void DeleteUserFiles(Guid userId)
+    {
+        var dir = Path.Combine(_root, userId.ToString("N"));
+        if (Directory.Exists(dir)) Directory.Delete(dir, recursive: true);
+    }
 }
 
 public sealed class FileVoiceStorage(IOptions<VoiceStorageOptions> options) : DiskFileStore(options.Value.StoragePath), IVoiceStorage;

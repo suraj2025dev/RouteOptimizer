@@ -8,6 +8,7 @@ public interface IPodStorage
 {
     Task<string> SaveAsync(Guid userId, Guid id, string extension, Stream data, CancellationToken ct);
     Stream? OpenRead(string relativePath);
+    void DeleteUserFiles(Guid userId);
 }
 
 /// <summary>Stores proof-of-delivery photos and signatures. The stop row (synced) lists their ids.</summary>

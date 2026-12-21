@@ -70,6 +70,7 @@ public static class DependencyInjection
         services.AddScoped<RouteOptimizer.Application.Transfers.TransferService>();
 
         services.AddScoped<AuthService>();
+        services.AddScoped<AccountService>();
         services.AddScoped<SyncService>();
         services.AddScoped<GeocodeService>();
         return services;

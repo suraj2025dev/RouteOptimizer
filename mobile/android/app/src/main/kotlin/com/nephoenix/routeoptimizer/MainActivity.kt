@@ -1,4 +1,4 @@
-package com.routeoptimizer.route_optimizer
+package com.nephoenix.routeoptimizer
 
 import io.flutter.embedding.android.FlutterActivity
 

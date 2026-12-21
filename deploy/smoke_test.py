@@ -1,13 +1,21 @@
 #!/usr/bin/env python3
 """End-to-end checks against a running API. Usage: BASE_URL=https://api.example.com python3 deploy/smoke_test.py
 Creates a throw-away account (smoke-<random>@example.com). Needs only the Python standard library."""
-import json, os, sys, uuid, urllib.request, urllib.error
+import json, os, sys, time, uuid, urllib.parse, urllib.request, urllib.error
 
 BASE = os.environ.get("BASE_URL", "http://localhost:5080").rstrip("/")
 opener = urllib.request.build_opener(urllib.request.ProxyHandler({}) if "localhost" in BASE or "127.0.0.1" in BASE else urllib.request.ProxyHandler())
 passed = failed = 0
 
-def call(method, path, body=None, token=None):
+def call(method, path, body=None, token=None, _tries=8):
+    # The live server allows 20 sign-in calls per 5 minutes per IP; wait instead of failing.
+    s, b = _call(method, path, body, token)
+    while s == 429 and _tries > 0:
+        time.sleep(30); _tries -= 1
+        s, b = _call(method, path, body, token)
+    return s, b
+
+def _call(method, path, body=None, token=None):
     data = json.dumps(body).encode() if body is not None else None
     req = urllib.request.Request(BASE + path, data=data, method=method)
     req.add_header("content-type", "application/json")
@@ -233,6 +241,34 @@ else:
 s, b = call("POST", "/v1/billing/google/notify?secret=wrong", {"message": {"data": ""}}); check("store notifications need the secret", s == 401, b)
 
 s, b = call("POST", "/v1/auth/logout", {"refreshToken": new_refresh}); check("logout", s == 204, b)
+
+# Account deletion (Google Play requires it in the app and on the web) and the privacy page.
+def form_post(path, fields):
+    req = urllib.request.Request(BASE + path, data=urllib.parse.urlencode(fields).encode(), method="POST")
+    req.add_header("content-type", "application/x-www-form-urlencoded")
+    try:
+        with opener.open(req, timeout=20) as r: return r.status
+    except urllib.error.HTTPError as e: return e.code
+def plain_get(path):
+    try:
+        with opener.open(urllib.request.Request(BASE + path), timeout=20) as r: return r.status, r.read()
+    except urllib.error.HTTPError as e: return e.code, b""
+s, raw = plain_get("/privacy"); check("privacy policy page", s == 200 and b"privacy policy" in raw.lower(), s)
+s, raw = plain_get("/delete-account"); check("delete-account page", s == 200 and b"<form" in raw, s)
+gone_email = f"smoke-del-{uuid.uuid4().hex[:10]}@example.com"
+s, b = call("POST", "/v1/auth/register", {"email": gone_email, "password": "password123", "countryCode": "NP"}); gone_tok = b["accessToken"]
+s, b = call("POST", "/v1/me/delete", {"password": "wrongpass1"}, gone_tok); check("delete account needs the password", s == 401, b)
+s, b = call("POST", "/v1/me/delete", {"password": "password123"}, gone_tok); check("delete account in the app", s == 204, b)
+s, b = call("POST", "/v1/auth/login", {"email": gone_email, "password": "password123"}); check("deleted account can't sign in", s == 401, b)
+s, b = call("POST", "/v1/auth/register", {"email": gone_email, "password": "password123", "countryCode": "NP"}); check("e-mail free again after deletion", s == 200, b)
+check("web delete refuses a wrong password", form_post("/delete-account", {"email": gone_email, "password": "wrongpass1", "confirm": "yes"}) == 401)
+check("web delete", form_post("/delete-account", {"email": gone_email, "password": "password123", "confirm": "yes"}) == 200)
+s, b = call("POST", "/v1/auth/login", {"email": gone_email, "password": "password123"}); check("web-deleted account can't sign in", s == 401, b)
+# Clean up this run's main test account too, so the live database keeps no test users.
+s, b = call("POST", "/v1/auth/login", {"email": email, "password": "password123"})
+if s == 200: call("POST", "/v1/me/delete", {"password": "password123"}, b["accessToken"])
+s, b = call("POST", "/v1/auth/login", {"email": "other-" + email, "password": "password123"})
+if s == 200: call("POST", "/v1/me/delete", {"password": "password123"}, b["accessToken"])
 
 print(f"\n{passed} passed, {failed} failed")
 sys.exit(1 if failed else 0)

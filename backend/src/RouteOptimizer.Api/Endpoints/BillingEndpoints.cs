@@ -61,7 +61,7 @@ public static class BillingEndpoints
                 <!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>Stops for you</title>
                 <style>body{font-family:system-ui,sans-serif;max-width:28rem;margin:3rem auto;padding:0 1rem;text-align:center}code{font-size:2rem;letter-spacing:.2rem}</style></head>
                 <body><h1>Stops for you</h1><p>Open Route Optimizer and tap <b>Receive stops</b>, then enter this code:</p><p><code>{{c}}</code></p>
-                <p><a href="intent://transfer/{{c}}#Intent;scheme=routeoptimizer;package=com.routeoptimizer.route_optimizer;end">Open in the app</a></p></body></html>
+                <p><a href="intent://transfer/{{c}}#Intent;scheme=routeoptimizer;package=com.nephoenix.routeoptimizer;end">Open in the app</a></p></body></html>
                 """;
             return Results.Content(html, "text/html; charset=utf-8");
         });

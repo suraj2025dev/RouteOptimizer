@@ -39,6 +39,7 @@ class PlanStatus {
   }
 
   String get label => switch (plan) { 'standard' => 'Standard', 'lite' => 'Lite', _ => 'Free' };
+  bool get isPaid => plan != 'free';
 }
 
 /// The plan from the server; the last answer is kept for offline use.

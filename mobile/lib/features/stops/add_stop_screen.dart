@@ -251,6 +251,7 @@ class _AddStopScreenState extends ConsumerState<AddStopScreen> {
               final r = _results[i];
               final approx = r.locationStatus != 'exact';
               return ListTile(
+                key: ValueKey('search-result-$i'),
                 leading: Icon(approx ? Icons.location_searching : Icons.location_on, color: approx ? Theme.of(context).colorScheme.tertiary : null),
                 title: Text(r.lines.first, style: const TextStyle(fontWeight: FontWeight.w600)),
                 subtitle: Text([...r.lines.skip(1), if (approx) 'Street or area match: confirm the pin later'].join('\n')),

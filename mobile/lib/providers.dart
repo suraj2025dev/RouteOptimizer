@@ -110,6 +110,14 @@ class SessionNotifier extends Notifier<Profile?> {
     state = null;
   }
 
+  /// Deletes the account and everything in it on the server, then clears this phone.
+  Future<void> deleteAccount(String password) async {
+    await _api.post('/v1/me/delete', body: {'password': password});
+    await _tokens.clear();
+    await ref.read(databaseProvider).wipe();
+    state = null;
+  }
+
   void signedOutByServer() => state = null;
 }
 

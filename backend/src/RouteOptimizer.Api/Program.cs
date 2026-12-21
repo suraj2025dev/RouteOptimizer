@@ -106,6 +106,7 @@ app.MapNavigation();
 app.MapPod();
 app.MapBilling();
 app.MapTransfers();
+app.MapAccount();
 
 app.Run();
 

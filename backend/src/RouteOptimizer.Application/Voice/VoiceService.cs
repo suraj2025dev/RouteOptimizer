@@ -19,6 +19,7 @@ public interface IVoiceStorage
 {
     Task<string> SaveAsync(Guid userId, Guid clipId, string extension, Stream audio, CancellationToken ct);
     Stream? OpenRead(string relativePath);
+    void DeleteUserFiles(Guid userId);
 }
 
 public sealed record VoiceUploadResult(Guid Id, string Status, string Transcript, string? Message = null);

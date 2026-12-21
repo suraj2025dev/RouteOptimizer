@@ -281,5 +281,5 @@ public sealed class AuthService(IAppDb db, IPasswordHasher hasher, IAccessTokenI
     }
 
     // PBKDF2 hash of a random string; used only to spend the same time when an e-mail is unknown.
-    private const string DummyHash = "v1.600000.AAAAAAAAAAAAAAAAAAAAAA==.AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=";
+    internal const string DummyHash = "v1.600000.AAAAAAAAAAAAAAAAAAAAAA==.AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=";
 }

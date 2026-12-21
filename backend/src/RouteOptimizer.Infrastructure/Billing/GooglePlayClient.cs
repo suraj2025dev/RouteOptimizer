@@ -10,8 +10,8 @@ using RouteOptimizer.Application.Common;
 
 public sealed class GooglePlayOptions
 {
-    /// <summary>The app's package name, e.g. com.routeoptimizer.route_optimizer.</summary>
-    public string PackageName { get; set; } = "com.routeoptimizer.route_optimizer";
+    /// <summary>The app's package name, e.g. com.nephoenix.routeoptimizer.</summary>
+    public string PackageName { get; set; } = "com.nephoenix.routeoptimizer";
     /// <summary>Path to the Google Cloud service-account JSON key that has access in Play Console (View financial data, Manage orders).</summary>
     public string? ServiceAccountFile { get; set; }
     /// <summary>Development only: purchase tokens "test:lite[:id]" / "test:standard[:id]" are accepted without Google.</summary>

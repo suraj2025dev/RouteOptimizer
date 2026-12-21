@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/config.dart';
 import '../../providers.dart';
@@ -124,8 +125,51 @@ class SettingsScreen extends ConsumerWidget {
             if (ok) await session.logout();
           },
         ),
+        ListTile(
+          leading: const Icon(Icons.privacy_tip_outlined),
+          title: const Text('Privacy policy'),
+          trailing: const Icon(Icons.open_in_new),
+          onTap: () => launchUrl(Uri.parse('${AppConfig.apiBaseUrl}/privacy'), mode: LaunchMode.externalApplication),
+        ),
+        ListTile(
+          leading: Icon(Icons.delete_forever_outlined, color: Theme.of(context).colorScheme.error),
+          title: Text('Delete account', style: TextStyle(color: Theme.of(context).colorScheme.error)),
+          subtitle: const Text('Removes your account and all its routes for good'),
+          onTap: () => _deleteAccount(context, ref),
+        ),
         const AboutListTile(applicationName: 'Route Optimizer', aboutBoxChildren: [Text('Map data © OpenStreetMap contributors. Tiles by OpenFreeMap.')]),
       ]),
+    );
+  }
+
+  Future<void> _deleteAccount(BuildContext context, WidgetRef ref) async {
+    final plan = ref.read(planProvider).value ?? PlanStatus.free;
+    final c = TextEditingController();
+    final session = ref.read(sessionProvider.notifier);
+    await showDialog<void>(
+      context: context,
+      builder: (d) => AlertDialog(
+        title: const Text('Delete your account?'),
+        content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Text('This deletes your account, routes, stops, recordings and delivery proof at once. It cannot be undone.'),
+          if (plan.isPaid) ...[
+            const SizedBox(height: 12),
+            const Text('Deleting does not cancel your subscription. Cancel it in Google Play first so you are not charged again.'),
+          ],
+          const SizedBox(height: 12),
+          TextField(controller: c, obscureText: true, autofocus: true, decoration: const InputDecoration(labelText: 'Your password')),
+        ]),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(d), child: const Text('Cancel')),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: Theme.of(d).colorScheme.error),
+            onPressed: () async {
+              if (await runGuarded(d, () => session.deleteAccount(c.text)) && d.mounted) Navigator.pop(d);
+            },
+            child: const Text('Delete for good'),
+          ),
+        ],
+      ),
     );
   }
 

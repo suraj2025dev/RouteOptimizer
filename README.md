@@ -134,3 +134,39 @@ and vibrates when the connection drops or comes back.
 - Search needs a connection. Offline, the driver can type an address (saved without a position) or drop a pin on cached map.
 - Nepal: few houses are numbered in OpenStreetMap, so most searches match a street or area. Those stops are marked **Confirm location** and the driver sets the pin.
 - Accounts: e-mail confirmation is asked but not required yet; it becomes required for the free trial in milestone 3. Account deletion arrives with the store work in milestone 4.
+
+## Release to Google Play (milestone 4)
+
+**Play requirements already in place:** in-app account deletion (Settings → Delete account), a web deletion page at
+`/delete-account`, a privacy policy at `/privacy` (set `Legal__Operator` and `Legal__ContactEmail` in `deploy/.env`),
+HTTPS-only release builds, no background location. App ID: `com.nephoenix.routeoptimizer`.
+
+**Upload key (once, on your own computer; keep the file and passwords safe, never commit them):**
+
+```
+keytool -genkeypair -v -keystore ~/routeoptimizer-upload.jks -keyalg RSA -keysize 4096 -validity 10000 -alias upload
+```
+
+Then create `mobile/android/key.properties` (gitignored):
+
+```
+storeFile=/Users/you/routeoptimizer-upload.jks
+storePassword=...
+keyAlias=upload
+keyPassword=...
+```
+
+**Build the bundle:** bump `version:` in `mobile/pubspec.yaml` (the number after `+` must go up every upload), then
+
+```
+cd mobile && flutter build appbundle --release --dart-define=API_BASE_URL=https://route.nephoenix.com
+```
+
+Upload `build/app/outputs/bundle/release/app-release.aab` in Play Console. Without `key.properties` the bundle is
+signed with the debug key and Play refuses it.
+
+**End-to-end test** on an emulator or phone, against the live server (it creates and then deletes its own account):
+
+```
+cd mobile && flutter test integration_test --dart-define=API_BASE_URL=https://route.nephoenix.com
+```
