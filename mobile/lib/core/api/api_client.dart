@@ -59,6 +59,9 @@ class ApiClient {
           options: _opts(true).copyWith(contentType: 'multipart/form-data', sendTimeout: const Duration(minutes: 2), receiveTimeout: const Duration(minutes: 2))),
       true);
 
+  /// Points the client at another server (test builds; see AppConfig.allowServerChange).
+  void setBaseUrl(String url) => _dio.options.baseUrl = url;
+
   Options _opts(bool auth) => Options(headers: {
         if (auth && _tokens.accessToken != null) 'authorization': 'Bearer ${_tokens.accessToken}',
       });

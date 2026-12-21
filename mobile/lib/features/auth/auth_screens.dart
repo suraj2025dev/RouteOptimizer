@@ -71,7 +71,54 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         TextButton(onPressed: () => context.push('/auth/forgot'), child: const Text('Forgot password?')),
         const Divider(height: 32),
         OutlinedButton(onPressed: () => context.push('/auth/register'), child: const Text('Create an account')),
+        if (AppConfig.allowServerChange) const _ServerButton(),
       ]);
+}
+
+/// Test builds: choose the server, e.g. http://192.168.1.20:5080 for a computer on the same Wi-Fi.
+class _ServerButton extends ConsumerStatefulWidget {
+  const _ServerButton();
+  @override
+  ConsumerState<_ServerButton> createState() => _ServerButtonState();
+}
+
+class _ServerButtonState extends ConsumerState<_ServerButton> {
+  Future<void> _edit() async {
+    final c = TextEditingController(text: AppConfig.apiBaseUrl);
+    final url = await showDialog<String>(
+      context: context,
+      builder: (d) => AlertDialog(
+        title: const Text('Server'),
+        content: Column(mainAxisSize: MainAxisSize.min, children: [
+          TextField(controller: c, keyboardType: TextInputType.url, decoration: const InputDecoration(hintText: 'http://192.168.1.20:5080')),
+          const SizedBox(height: 8),
+          const Text('For a server on your computer: the computer\'s Wi-Fi address and port 5080. The phone must be on the same Wi-Fi.'),
+        ]),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(d, AppConfig.builtInApiBaseUrl), child: const Text('Default')),
+          FilledButton(onPressed: () => Navigator.pop(d, c.text.trim()), child: const Text('Save')),
+        ],
+      ),
+    );
+    if (url == null || url.isEmpty || !mounted) return;
+    var u = url.replaceAll(RegExp(r'/+$'), '');
+    if (!u.startsWith('http://') && !u.startsWith('https://')) u = 'http://$u';
+    if (!RegExp(r':\d+$').hasMatch(Uri.tryParse(u)?.authority ?? '') && u.startsWith('http://')) u = '$u:5080';
+    AppConfig.apiBaseUrl = u;
+    ref.read(apiProvider).setBaseUrl(u);
+    await ref.read(databaseProvider).setKv('api_base_url', u);
+    if (!mounted) return;
+    final ok = await runGuarded(context, () => ref.read(apiProvider).get('/health', auth: false));
+    if (ok && mounted) showSnack(context, 'Connected to $u');
+    setState(() {});
+  }
+
+  @override
+  Widget build(BuildContext context) => TextButton.icon(
+        onPressed: _edit,
+        icon: const Icon(Icons.dns_outlined, size: 18),
+        label: Text('Server: ${AppConfig.apiBaseUrl}', overflow: TextOverflow.ellipsis),
+      );
 }
 
 class RegisterScreen extends ConsumerStatefulWidget {
