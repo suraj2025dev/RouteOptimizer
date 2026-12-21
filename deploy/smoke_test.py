@@ -65,6 +65,8 @@ tok, refresh = b["accessToken"], b["refreshToken"]
 s, b = call("POST", "/v1/auth/register", {"email": email.upper(), "password": "password123"}); check("duplicate e-mail refused (case-insensitive)", s == 409, b)
 s, b = call("POST", "/v1/auth/login", {"email": email, "password": "wrongpass1"}); check("wrong password refused", s == 401 and b["error"] == "invalid_credentials", b)
 s, b = call("POST", "/v1/auth/login", {"email": email, "password": "password123"}); check("login", s == 200 and b["accessToken"], b)
+# The free plan allows one phone, so this sign-in ends the one from registering. Carry on with the new one.
+tok, refresh = b["accessToken"], b["refreshToken"]
 s, b = call("GET", "/v1/me"); check("me needs a token", s == 401, b)
 s, b = call("GET", "/v1/me", token=tok); check("me", s == 200 and b["email"] == email, b)
 s, b = call("PATCH", "/v1/me", {"themeMode": "dark", "countryCode": "NP"}, tok); check("update profile", s == 200 and b["themeMode"] == "dark" and b["countryCode"] == "NP", b)

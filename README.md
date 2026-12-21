@@ -49,7 +49,7 @@ ROUTEOPT_TEST_PG='Host=localhost;Database=ro_test;Username=ro;Password=ro' dotne
 ```
 
 In Development, e-mails (confirmation and reset codes) are printed to the log instead of sent, and a throw-away token key is used.
-Address search needs Photon: `docker run -p 2322:2322 -e COUNTRY_CODE=np rtuszik/photon-docker` (and `-p 2323:2322 -e COUNTRY_CODE=au` for Australia).
+Address search needs Photon. For Australia: `docker run -p 2323:2322 -e REGION=australia-oceania rtuszik/photon-docker`. Nepal has no ready-made index, so in Docker Compose build it with `deploy/import-photon-country.sh photon-np np asia`.
 Road times need Valhalla on ports 8002 (NP) and 8003 (AU); without it the optimiser uses straight-line estimates and marks times with "~".
 Voice-to-text needs `Voice__Transcription__Endpoint` (e.g. `http://localhost:8000` for Speaches); without it recordings are kept for playback and the driver types the addresses.
 
@@ -70,10 +70,23 @@ API_BASE_URL=http://localhost:5080 flutter test   # + two-phone offline sync tes
 
 1. A Linux VPS with Docker, a DNS record `api.yourdomain` pointing at it, ports 80 and 443 open.
 2. `cd deploy && ./gen-secrets.sh`, then edit `deploy/.env` (API_DOMAIN and SMTP).
-3. `docker compose up -d --build`. The first start downloads the address search data and builds the road graphs (Australia takes about an hour).
+3. `docker compose up -d --build`, then build Nepal's address search once with `./import-photon-country.sh photon-np np asia`.
+   The first start downloads Australia's address data and builds the road graphs (Australia takes about an hour).
    Then download the voice model once: `docker compose exec whisper curl -X POST localhost:8000/v1/models/Systran/faster-whisper-small`.
 4. `BASE_URL=https://api.yourdomain python3 smoke_test.py`
 5. Build the app with `--dart-define=API_BASE_URL=https://api.yourdomain`.
+
+**On a VPS that already runs nginx and other sites** (how the live server at `/opt/apps/route` is set up): skip Caddy and run Nepal only.
+
+```
+cd /opt/apps/route/deploy && ./gen-secrets.sh        # then edit .env; Smtp__Disabled=true until you have an e-mail provider
+export COMPOSE_FILE=docker-compose.yml:docker-compose.shared.yml COMPOSE_PROJECT_NAME=routeoptimizer
+docker compose up -d --build db api valhalla-np photon-np
+./import-photon-country.sh photon-np np asia
+```
+
+The API then listens on 127.0.0.1:8085 only. Add `nginx-routeoptimizer.conf` as an nginx site (the first line says how) and run certbot for HTTPS.
+Australia and voice are off; add `--profile australia` or `--profile voice` when the server has room.
 
 ## How offline sync works
 

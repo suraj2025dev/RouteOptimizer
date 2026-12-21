@@ -53,14 +53,17 @@ services:
   photon-np:
     image: rtuszik/photon-docker:latest
     restart: unless-stopped
-    environment: { COUNTRY_CODE: np, UPDATE_STRATEGY: PARALLEL, UPDATE_INTERVAL: 7d }
-    volumes: [photon_np:/photon/photon_data]
+    # No ready-made Nepal index exists, so the index is built once by deploy/import-photon-country.sh (Nepal only,
+    # cut from the Asia dump). With an index present this container just serves it and never downloads.
+    environment: { IMPORT_MODE: jsonl, REGION: asia, INITIAL_DOWNLOAD: "FALSE", UPDATE_STRATEGY: DISABLED }
+    volumes: [photon_np:/photon/data]
 
   photon-au:
     image: rtuszik/photon-docker:latest
     restart: unless-stopped
-    environment: { COUNTRY_CODE: au, UPDATE_STRATEGY: PARALLEL, UPDATE_INTERVAL: 7d }
-    volumes: [photon_au:/photon/photon_data]
+    # Downloads the ready-made Australia and Oceania index (about 3 GB) on first start and refreshes it monthly.
+    environment: { REGION: australia-oceania, UPDATE_STRATEGY: PARALLEL, UPDATE_INTERVAL: 30d }
+    volumes: [photon_au:/photon/data]
 
   # Road travel times for the optimiser (Valhalla, OpenStreetMap). Each builds its country's road graph on first
   # start (Nepal: minutes; Australia: about an hour and 4-6 GB of RAM while building). Until then the optimiser
