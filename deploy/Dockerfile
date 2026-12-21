@@ -8,7 +8,7 @@ FROM mcr.microsoft.com/dotnet/aspnet:10.0
 WORKDIR /app
 COPY --from=build /out .
 # The voice volume takes this folder's owner on first use, so the app can write recordings.
-RUN mkdir -p /data/voice && chown app /data/voice
+RUN mkdir -p /data/voice /data/pod && chown app /data/voice /data/pod
 USER app
 ENV ASPNETCORE_URLS=http://+:8080
 EXPOSE 8080

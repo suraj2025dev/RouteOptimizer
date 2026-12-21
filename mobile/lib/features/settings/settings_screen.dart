@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/config.dart';
 import '../../providers.dart';
+import '../plans/plans.dart';
 import '../../sync/sync_engine.dart';
 import '../../widgets/common.dart';
 import '../routes/routes_screen.dart';
@@ -24,6 +25,16 @@ class SettingsScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(title: const Text('Settings')),
       body: ListView(children: [
+        Consumer(builder: (context, ref, _) {
+          final plan = ref.watch(planProvider).value ?? PlanStatus.free;
+          return ListTile(
+            leading: const Icon(Icons.workspace_premium_outlined),
+            title: Text('Plan: ${plan.label}${plan.inTrial ? ' (trial)' : ''}'),
+            subtitle: Text(plan.stopsPerRoute == null ? 'Unlimited stops' : '${plan.stopsPerRoute} stops per route'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => context.push('/plans'),
+          );
+        }),
         ListTile(
           leading: const Icon(Icons.person_outline),
           title: Text(p.displayName.isEmpty ? 'Add your name' : p.displayName),

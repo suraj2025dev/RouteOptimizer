@@ -7,6 +7,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../data/db/database.dart';
 import '../../widgets/common.dart';
 import 'dictation.dart';
+import '../plans/plans.dart';
+import '../routes/route_screen.dart';
 import 'voice_service.dart';
 
 /// Say several addresses in one recording ("12 King Street Newtown, next, 5 Smith Road Bondi"), check the list,
@@ -221,6 +223,8 @@ class _ReviewScreenState extends ConsumerState<_ReviewScreen> {
       showSnack(context, 'Nothing to add.');
       return;
     }
+    final current = (ref.read(stopsProvider(widget.routeId)).value ?? const []).length;
+    if (!await ensureRoom(context, ref, current: current, adding: chosen.length)) return;
     // Keep what the driver corrected, so the recording's text matches the stops made from it.
     final heard = Dictation.split(widget.clip.transcript);
     if (heard.join('|') != chosen.join('|')) await voice.setTranscript(widget.clip.id, chosen.join('. Next. '));

@@ -201,6 +201,35 @@ s, b = call("GET", "/v1/sync/pull?since=0", token=tok)
 x = next((x for x in b["stops"] if x["id"] == vs), {})
 check("pull returns the proof", x.get("status") == "delivered" and x.get("podPhotos") == [photo] and x.get("podSignature") == sig and x.get("podSignedBy") == "Jane", x)
 
+# Plans and driver-to-driver transfer.
+s, b = call("GET", "/v1/billing/status", token=tok); check("free plan by default", s == 200 and b["status"]["plan"] == "free" and b["status"]["stopsPerRoute"] == 10, b)
+r3 = mid(); muts = [{"id": mid(), "entity": "route", "op": "upsert", "entityId": r3, "fields": {"name": "Cap", "routeDate": "2026-12-25"}}]
+cap_ids = [mid() for _ in range(11)]
+muts += [{"id": mid(), "entity": "stop", "op": "upsert", "entityId": sid, "fields": {"routeId": r3, "sequence": i, "address": {"line1": f"{i} King St", "countryCode": "AU"}, "lat": -33.9, "lng": 151.2 + i / 1000}} for i, sid in enumerate(cap_ids)]
+s, b = call("POST", "/v1/sync/push", {"mutations": muts}, tok)
+st = [x["status"] for x in b["results"]]
+check("free plan stops at 10 stops per route", st.count("applied") == 11 and b["results"][-1]["error"] == "plan_limit", b["results"][-1])
+s, b = call("POST", "/v1/transfers", {"stopIds": cap_ids[:2]}, tok); check("transfer needs Standard", s == 402 and b["error"] == "plan_required", b)
+s, b = call("POST", "/v1/billing/google", {"productId": "standard_monthly", "purchaseToken": "test:standard:" + mid()}, tok)
+if s == 503: print("  (skipped plan purchase checks: test purchases are only on in Development)")
+else:
+    check("Standard purchase verified", s == 200 and b["plan"] == "standard" and b["stopsPerRoute"] is None and b["canTransfer"], b)
+    s, b = call("POST", "/v1/transfers", {"stopIds": cap_ids[:2], "note": "Two for Bondi"}, tok); code = (b or {}).get("code", "")
+    check("transfer created", s == 200 and len(code) == 8 and b["count"] == 2, b)
+    s, b = call("GET", f"/v1/transfers/{code.lower()}", token=other); check("receiver sees the preview", s == 200 and b["count"] == 2 and b["note"] == "Two for Bondi", b)
+    s, b = call("GET", f"/v1/transfers/{code}", token=tok); check("sender cannot receive own transfer", s == 400, b)
+    s, b = call("POST", f"/v1/transfers/{code}/accept", {"routeName": "From a friend"}, other); new_route = (b or {}).get("routeId")
+    check("receiver accepts", s == 200 and b["count"] == 2, b)
+    s, b = call("POST", f"/v1/transfers/{code}/accept", {}, other); check("a code works once", s == 409 and b["error"] == "transfer_used", b)
+    s, b = call("GET", "/v1/sync/pull?since=0", token=tok)
+    gone = {x["id"] for x in b["stops"] if x["deleted"]}
+    check("sender's stops leave their route", set(cap_ids[:2]) <= gone, "")
+    s, b = call("GET", "/v1/sync/pull?since=0", token=other)
+    got = [x for x in b["stops"] if x.get("routeId") == new_route and not x["deleted"]]
+    check("receiver gets the stops with their details", len(got) == 2 and got[0]["address"]["line1"] == "0 King St" and got[0]["lat"] == -33.9, got)
+    s, raw = get_bytes(f"/t/{code}", tok); check("share link page", s == 200 and code.encode() in raw, s)
+s, b = call("POST", "/v1/billing/google/notify?secret=wrong", {"message": {"data": ""}}); check("store notifications need the secret", s == 401, b)
+
 s, b = call("POST", "/v1/auth/logout", {"refreshToken": new_refresh}); check("logout", s == 204, b)
 
 print(f"\n{passed} passed, {failed} failed")

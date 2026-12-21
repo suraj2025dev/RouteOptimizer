@@ -72,6 +72,8 @@ void main() {
     final email = 'phone-${newId().substring(24)}@example.com';
     await a.tokens.saveSession(await a.api.post('/v1/auth/register', auth: false, body: {'email': email, 'password': 'password123', 'countryCode': 'NP'}) as Map<String, dynamic>);
     await b.tokens.saveSession(await b.api.post('/v1/auth/login', auth: false, body: {'email': email, 'password': 'password123'}) as Map<String, dynamic>);
+    // Routes here go past the free plan's 10 stops: use a Development test purchase.
+    await a.api.post('/v1/billing/google', body: {'productId': 'lite_monthly', 'purchaseToken': 'test:lite:${newId()}'});
   });
   tearDown(() async {
     await a.db.close();

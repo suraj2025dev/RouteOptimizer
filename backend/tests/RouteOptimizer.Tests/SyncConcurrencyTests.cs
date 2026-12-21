@@ -33,6 +33,8 @@ public class SyncConcurrencyTests
         var reg = await http.PostAsJsonAsync("/v1/auth/register", new { email = $"c{Guid.NewGuid():N}@example.com", password = "password123" });
         var token = (await reg.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("accessToken").GetString();
         http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        // Many stops on one route: needs a paid plan (Development accepts test purchase tokens).
+        (await http.PostAsJsonAsync("/v1/billing/google", new { productId = "lite_monthly", purchaseToken = $"test:lite:{Guid.NewGuid()}" })).EnsureSuccessStatusCode();
 
         var routeId = Guid.NewGuid();
         (await http.PostAsJsonAsync("/v1/sync/push", new { mutations = new[] { new { id = Guid.NewGuid(), entity = "route", op = "upsert", entityId = routeId, fields = new Dictionary<string, object> { ["name"] = "R", ["routeDate"] = "2026-12-22" } } } })).EnsureSuccessStatusCode();

@@ -12,7 +12,7 @@ using F = FieldReaders;
 /// for the same field the later upload wins; a delete always wins over a later edit; a retried upload of the same
 /// mutation id is answered from the record of the first one and never applied twice.
 /// </summary>
-public sealed class SyncService(IAppDb db, IClock clock)
+public sealed class SyncService(IAppDb db, IClock clock, RouteOptimizer.Application.Transfers.IStopQuota quota)
 {
     public const int MaxMutationsPerPush = 500;
     public const int MaxPullPage = 1000;
@@ -402,6 +402,8 @@ public sealed class SyncService(IAppDb db, IClock clock)
                 var count = await db.Stops.CountAsync(s => s.RouteId == routeId && !s.Deleted, ct)
                     + db.Stops.Local.Count(s => s.RouteId == routeId && !s.Deleted && db.Stops.Entry(s).State == EntityState.Added);
                 if (count >= MaxStopsPerRoute) throw new FieldError("limit", $"A route can have at most {MaxStopsPerRoute} stops.");
+                if (await quota.StopLimitAsync(userId, ct) is int planLimit && count >= planLimit)
+                    throw new FieldError("plan_limit", $"The free plan allows {planLimit} stops per route. Upgrade to Lite or Standard for unlimited stops.");
             }
         }
 

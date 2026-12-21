@@ -23,7 +23,7 @@ public static class SupportedCountries
     public static bool IsSupported(string? code) => code is not null && All.Contains(code.ToUpperInvariant());
 }
 
-public sealed class AuthService(IAppDb db, IPasswordHasher hasher, IAccessTokenIssuer tokens, IEmailSender email, IClock clock)
+public sealed class AuthService(IAppDb db, IPasswordHasher hasher, IAccessTokenIssuer tokens, IEmailSender email, IClock clock, Billing.PlanService plans)
 {
     public static readonly TimeSpan RefreshLifetime = TimeSpan.FromDays(60);
     public static readonly TimeSpan CodeLifetime = TimeSpan.FromMinutes(30);
@@ -241,8 +241,26 @@ public sealed class AuthService(IAppDb db, IPasswordHasher hasher, IAccessTokenI
         db.RefreshTokens.Add(rt);
         if (replacing is not null) replacing.ReplacedById = rt.Id;
         await db.SaveChangesAsync(ct);
+        if (replacing is null) await EnforceDeviceLimitAsync(user.Id, familyId, ct);
         var (access, expiresIn) = tokens.Issue(user);
         return new AuthResult(access, expiresIn, raw, ToProfile(user));
+    }
+
+    /// <summary>
+    /// A new sign-in beyond the plan's phone limit signs out the phones used least recently (their refresh stops
+    /// working; the sign-in screen explains why).
+    /// </summary>
+    private async Task EnforceDeviceLimitAsync(Guid userId, Guid newFamily, CancellationToken ct)
+    {
+        var limit = plans.DevicesFor((await plans.StatusAsync(userId, ct)).Plan);
+        var now = clock.Now;
+        var families = await db.RefreshTokens.Where(t => t.UserId == userId && t.RevokedAt == null && t.ExpiresAt > now && t.FamilyId != newFamily)
+            .GroupBy(t => t.FamilyId).Select(g => new { Family = g.Key, LastUsed = g.Max(t => t.CreatedAt) }).ToListAsync(ct);
+        var extra = families.Count + 1 - limit;
+        if (extra <= 0) return;
+        var revoke = families.OrderBy(f => f.LastUsed).Take(extra).Select(f => f.Family).ToList();
+        await db.RefreshTokens.Where(t => t.UserId == userId && revoke.Contains(t.FamilyId) && t.RevokedAt == null)
+            .ExecuteUpdateAsync(x => x.SetProperty(t => t.RevokedAt, now), ct);
     }
 
     private static ProfileDto ToProfile(User u) =>

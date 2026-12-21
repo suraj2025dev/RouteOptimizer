@@ -14,6 +14,8 @@ public interface IAppDb
     DbSet<ImportTemplate> ImportTemplates { get; }
     DbSet<VoiceClip> VoiceClips { get; }
     DbSet<PodFile> PodFiles { get; }
+    DbSet<Transfer> Transfers { get; }
+    DbSet<Subscription> Subscriptions { get; }
     DbSet<AppliedMutation> AppliedMutations { get; }
 
     Task<int> SaveChangesAsync(CancellationToken ct = default);

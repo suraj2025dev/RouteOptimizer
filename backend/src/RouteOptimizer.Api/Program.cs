@@ -104,6 +104,8 @@ app.MapImport();
 app.MapVoice();
 app.MapNavigation();
 app.MapPod();
+app.MapBilling();
+app.MapTransfers();
 
 app.Run();
 

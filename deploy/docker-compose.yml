@@ -31,10 +31,12 @@ services:
       Routing__Valhalla__Endpoints__AU: http://valhalla-au:8002
       Voice__StoragePath: /data/voice
       Voice__Transcription__Endpoint: http://whisper:8000
-    volumes: [voice_data:/data/voice]
+      Pod__StoragePath: /data/pod
+      Billing__GooglePlay__ServiceAccountFile: /run/secrets/play_service_account
+    volumes: [voice_data:/data/voice, pod_data:/data/pod]
     # The connection string is built from the secret at start so the password never sits in .env.
     entrypoint: ["/bin/sh", "-c", "export ConnectionStrings__Db=\"Host=db;Database=routeopt;Username=routeopt;Password=$$(cat /run/secrets/db_password)\"; exec dotnet RouteOptimizer.Api.dll"]
-    secrets: [jwt_key, db_password]
+    secrets: [jwt_key, db_password, play_service_account]
 
   caddy:
     image: caddy:2
@@ -85,6 +87,8 @@ services:
 secrets:
   db_password: { file: ./secrets/db_password }
   jwt_key: { file: ./secrets/jwt_key.pem }
+  # Google Cloud service-account key with access in Play Console (see README, Google Play). An empty file until then.
+  play_service_account: { file: ./secrets/play_service_account.json }
 
 volumes:
   db_data:
@@ -95,3 +99,4 @@ volumes:
   valhalla_au:
   whisper_models:
   voice_data:
+  pod_data:

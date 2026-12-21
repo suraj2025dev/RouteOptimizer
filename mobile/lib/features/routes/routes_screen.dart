@@ -28,6 +28,7 @@ class RoutesScreen extends ConsumerWidget {
     final routes = ref.watch(routesListProvider);
     return Scaffold(
       appBar: AppBar(title: const Text('Routes'), actions: [
+        IconButton(icon: const Icon(Icons.move_to_inbox_outlined), tooltip: 'Receive stops', onPressed: () => context.push('/receive')),
         IconButton(icon: const Icon(Icons.settings), tooltip: 'Settings', onPressed: () => context.push('/settings')),
       ]),
       floatingActionButton: FloatingActionButton.extended(

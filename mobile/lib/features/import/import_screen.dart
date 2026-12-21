@@ -18,6 +18,7 @@ import '../routes/route_screen.dart';
 import '../routes/routes_screen.dart';
 import '../stops/geocode.dart';
 import 'import_logic.dart';
+import '../plans/plans.dart';
 
 final importTemplatesProvider = StreamProvider<List<ImportTemplateRow>>((ref) {
   final db = ref.watch(databaseProvider);
@@ -130,6 +131,8 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
       });
 
   Future<void> _run() async {
+    final current = (ref.read(stopsProvider(widget.routeId)).value ?? const []).length;
+    if (!await ensureRoom(context, ref, current: current, adding: _data.length)) return;
     final store = ref.read(localStoreProvider);
     if (_saveTemplate && _headerRow == 1) {
       await store.upsert(Entities.importTemplate, _templateId ?? newId(), {

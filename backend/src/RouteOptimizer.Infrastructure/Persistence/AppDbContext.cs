@@ -17,6 +17,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
     public DbSet<ImportTemplate> ImportTemplates => Set<ImportTemplate>();
     public DbSet<VoiceClip> VoiceClips => Set<VoiceClip>();
     public DbSet<PodFile> PodFiles => Set<PodFile>();
+    public DbSet<Transfer> Transfers => Set<Transfer>();
+    public DbSet<Subscription> Subscriptions => Set<Subscription>();
     public DbSet<AppliedMutation> AppliedMutations => Set<AppliedMutation>();
 
     protected override void OnModelCreating(ModelBuilder b)
@@ -48,6 +50,17 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
             e.ToTable("pod_files");
             e.HasOne<User>().WithMany().HasForeignKey(x => x.UserId);
             e.HasOne<Stop>().WithMany().HasForeignKey(x => x.StopId);
+        });
+        b.Entity<Transfer>(e =>
+        {
+            e.ToTable("transfers");
+            e.Property(t => t.Payload).HasColumnType("jsonb");
+            e.HasOne<User>().WithMany().HasForeignKey(x => x.FromUserId);
+        });
+        b.Entity<Subscription>(e =>
+        {
+            e.ToTable("subscriptions");
+            e.HasOne<User>().WithMany().HasForeignKey(x => x.UserId);
         });
         b.Entity<AppliedMutation>().ToTable("applied_mutations");
         b.Entity<Stop>(e =>

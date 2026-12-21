@@ -15,6 +15,7 @@ import '../routes/route_screen.dart';
 import '../routes/routes_screen.dart';
 import 'geocode.dart';
 import 'label_parser.dart';
+import '../plans/plans.dart';
 import '../voice/dictate_screen.dart';
 
 /// Fast stop entry: type, pick a result, the stop is added and the box is ready for the next address.
@@ -114,6 +115,8 @@ class _AddStopScreenState extends ConsumerState<AddStopScreen> {
       types.where((t) => t.id == _typeId).firstOrNull ?? types.where((t) => t.kind == 'delivery').firstOrNull;
 
   Future<void> _add({required Address address, double? lat, double? lng, required String status}) async {
+    final current = (ref.read(stopsProvider(widget.routeId)).value ?? const []).length;
+    if (!await ensureRoom(context, ref, current: current)) return;
     final types = ref.read(stopTypesProvider).value ?? [];
     final id = await ref.read(stopActionsProvider).addStop(
           routeId: widget.routeId,

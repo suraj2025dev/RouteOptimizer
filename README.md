@@ -6,7 +6,7 @@ Built in four milestones from `spoke_route_planner_ai_agent_skills.md`. Countrie
 | Milestone | Scope | Status |
 |---|---|---|
 | 1 Foundation | Sign-in, offline sync, automatic light/dark theme, routes, stops, stop types, Package Finder, address search, map pin drop | done |
-| 2 Planning | Voice, camera and file import, route optimiser, time windows, breaks, lasso zones | **done, waiting for your review** |
+| 2 Planning | Voice, camera and file import, route optimiser, time windows, breaks, lasso zones | done |
 | 3 On the road | Navigation and hand-off to Google Maps/Waze, delivered/failed with proof, driver-to-driver transfer, 10-stop free plan and Google Play subscriptions | |
 | 4 Release | Emulator tests, signed release bundle, Google Play checklist | |
 
@@ -22,6 +22,7 @@ Google Maps bills per map load, address search and route, so cost grows with eve
 | Route optimiser | Google OR-Tools, inside the API | free (open source) |
 | Reading labels and printed lists | Google ML Kit text recognition, on the phone, works offline | free |
 | Voice-to-text | Whisper (Speaches, `faster-whisper-small`), self-hosted, CPU | only your server |
+| Turn-by-turn directions | the same Valhalla, spoken on the phone (Android text-to-speech) | only your server |
 
 The style URLs come from the server (`/v1/map/config`, setting `Map__LightStyleUrl` / `Map__DarkStyleUrl`), so you can switch tile provider without an app update.
 A VPS with **8 GB RAM and 60 GB disk** fits Photon and Valhalla for both countries.
@@ -42,7 +43,7 @@ Needs the .NET 10 SDK and PostgreSQL 16 or newer.
 ```bash
 createuser -s ro; createdb -O ro ro      # or any database; set ConnectionStrings__Db
 ASPNETCORE_ENVIRONMENT=Development ASPNETCORE_URLS=http://localhost:5080 dotnet run --project backend/src/RouteOptimizer.Api
-python3 deploy/smoke_test.py             # 49 end-to-end checks (BASE_URL=... for another server)
+python3 deploy/smoke_test.py             # 71 end-to-end checks (BASE_URL=... for another server)
 dotnet test backend/RouteOptimizer.slnx  # unit tests
 ROUTEOPT_TEST_PG='Host=localhost;Database=ro_test;Username=ro;Password=ro' dotnet test backend/RouteOptimizer.slnx   # + database concurrency test (THROW-AWAY database)
 ```
@@ -92,9 +93,26 @@ and vibrates when the connection drops or comes back.
 - **Scan a parcel label** (add-stop screen): reads the address, name, phone and tracking number on the phone, then searches the address.
 - **Dictate**: one recording for many addresses, with "next" between them. Recorded offline too; sent for text when there is signal. The driver checks the list before the stops are added. Recordings stay on the route and play back on any of the driver's phones.
 
+## Milestone 3: on the road
+
+- **Drive** (navigation icon on a route): progress bar (done of total, km left, finish time), the next stop with **Navigate**, **Delivered**, **Failed** and Call, then the rest. **Re-plan the rest from here** re-optimises the remaining stops from the phone's position.
+- **Navigation**: in the app (route line, next turn, spoken directions, re-routing after leaving the line, arrival) or hand-off to **Google Maps**, **Waze** or **HERE WeGo** (choose in Drive settings). **Battery saver** takes fewer GPS fixes and dims the screen between turns. If directions are unavailable (no signal or no Valhalla) the hand-off buttons stay.
+- **Proof of delivery**: Delivered with up to 5 photos, a finger signature and "signed by"; Failed with a reason (not home, wrong address, business closed, refused, no access, damaged, other). Time and GPS position are saved. Photos are kept on the phone and uploaded when there is signal. Undo by reopening.
+- **Send stops to another driver** (route ⋮ menu, Standard plan): pick stops, show a QR code or send a link; the other driver taps **Receive stops** (routes screen), scans or types the code, and picks a route. A code works once for 48 hours and the stops leave the sender's route. **Export file** (CSV) works on any plan; the receiver imports it.
+- **Plans**: Free = every feature, 10 stops per route, one phone. **Lite** = no stop limit, one phone. **Standard** = Lite + sending stops + up to 3 phones (a new sign-in beyond the limit signs out the phone used least recently). Checked on the server, so the limit holds even offline-then-sync.
+
+## Google Play subscriptions (set up once)
+
+1. Play Console → Monetize → Subscriptions: create `lite_monthly` and `standard_monthly`, each with a monthly base plan and a **14-day free trial** offer (new customers). Set prices per country there (NPR and AUD).
+2. Google Cloud: create a service account, download its JSON key to `deploy/secrets/play_service_account.json`. Play Console → Users and permissions: invite it with *View financial data* and *Manage orders and subscriptions*.
+3. Real-time notifications: create a Pub/Sub topic, set it in Play Console → Monetization setup, and add a **push** subscription to `https://API_DOMAIN/v1/billing/google/notify?secret=...` with the value of `Billing__GooglePlay__NotificationSecret` in `.env`.
+4. Purchases only work in a build installed from Play (internal testing track is enough) by a tester account. In Development the server also accepts test tokens `test:lite` / `test:standard` (never in production: it refuses to start).
+
 ## Limits
 
-- Live traffic is not used (OpenStreetMap routing has no traffic data); drive times are typical times.
+- Live traffic is not used (OpenStreetMap routing has no traffic data); drive times are typical times. No satellite map view (no free satellite tiles).
+- Android Auto is not in this release (it needs a separate Google review).
+- In-app directions need signal to start (the route is computed on the server); after that the line is followed on the phone. Offline, use the hand-off to Google Maps with its offline maps.
 - Label and photo reading is tuned for English (Latin) text. Devanagari labels would need the extra ML Kit model (about 4 MB more app size).
 - Voice-to-text on a CPU takes roughly a quarter of the recording's length with the small model.
 

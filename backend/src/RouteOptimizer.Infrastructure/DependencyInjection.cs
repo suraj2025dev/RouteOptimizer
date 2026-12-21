@@ -57,6 +57,16 @@ public static class DependencyInjection
         services.AddSingleton<RouteOptimizer.Application.Delivery.IPodStorage, FilePodStorage>();
         services.AddScoped<RouteOptimizer.Application.Delivery.PodService>();
 
+        services.Configure<RouteOptimizer.Application.Billing.PlanLimitOptions>(config.GetSection("Plans"));
+        services.Configure<RouteOptimizer.Infrastructure.Billing.GooglePlayOptions>(config.GetSection("Billing:GooglePlay"));
+        if (!development && config.GetValue<bool>("Billing:GooglePlay:AllowTestTokens"))
+            throw new InvalidOperationException("Billing:GooglePlay:AllowTestTokens is for Development only (it unlocks paid plans for free).");
+        services.AddHttpClient<RouteOptimizer.Application.Billing.IGooglePlayClient, RouteOptimizer.Infrastructure.Billing.GooglePlayClient>();
+        services.AddScoped<RouteOptimizer.Application.Billing.PlanService>();
+        services.AddScoped<RouteOptimizer.Application.Transfers.IStopQuota>(sp => sp.GetRequiredService<RouteOptimizer.Application.Billing.PlanService>());
+        services.AddScoped<RouteOptimizer.Application.Billing.BillingService>();
+        services.AddScoped<RouteOptimizer.Application.Transfers.TransferService>();
+
         services.AddScoped<AuthService>();
         services.AddScoped<SyncService>();
         services.AddScoped<GeocodeService>();
