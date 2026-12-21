@@ -1,0 +1,27 @@
+# For a VPS that already runs nginx and other apps (e.g. CloudERP): no Caddy, the API listens on 127.0.0.1 only
+# and nginx proxies to it; memory limits protect the other apps; Australia's search and roads and voice-to-text
+# are off until there is room (enable with --profile australia / --profile voice).
+#   docker compose -f docker-compose.yml -f docker-compose.shared.yml up -d --build
+services:
+  caddy:
+    profiles: ["caddy"]
+  api:
+    ports: ["127.0.0.1:${API_LOCAL_PORT:-8085}:8080"]
+    environment:
+      Geocoding__Photon__Endpoints__AU: ""
+      Routing__Valhalla__Endpoints__AU: ""
+      Voice__Transcription__Endpoint: ""
+    deploy: { resources: { limits: { memory: 768m } } }
+  db:
+    deploy: { resources: { limits: { memory: 512m } } }
+  photon-np:
+    deploy: { resources: { limits: { memory: 1g } } }
+  valhalla-np:
+    deploy: { resources: { limits: { memory: 1536m } } }
+  photon-au:
+    profiles: ["australia"]
+  valhalla-au:
+    profiles: ["australia"]
+  whisper:
+    profiles: ["voice"]
+    deploy: { resources: { limits: { memory: 1536m } } }
