@@ -68,16 +68,18 @@ services:
   # Road travel times for the optimiser (Valhalla, OpenStreetMap). Each builds its country's road graph on first
   # start (Nepal: minutes; Australia: about an hour and 4-6 GB of RAM while building). Until then the optimiser
   # uses straight-line estimates and says so.
+  # build_admins: country borders tell Valhalla which side of the road to drive on (Nepal and Australia drive on
+  # the left). Without them it assumes the right, and U-turns, kerb-side arrival and lane hints come out wrong.
   valhalla-np:
     image: ghcr.io/nilsnolde/docker-valhalla/valhalla:latest
     restart: unless-stopped
-    environment: { tile_urls: "https://download.geofabrik.de/asia/nepal-latest.osm.pbf", serve_tiles: "True", build_admins: "False", build_time_zones: "False", build_elevation: "False" }
+    environment: { tile_urls: "https://download.geofabrik.de/asia/nepal-latest.osm.pbf", serve_tiles: "True", build_admins: "True", build_time_zones: "False", build_elevation: "False" }
     volumes: [valhalla_np:/custom_files]
 
   valhalla-au:
     image: ghcr.io/nilsnolde/docker-valhalla/valhalla:latest
     restart: unless-stopped
-    environment: { tile_urls: "https://download.geofabrik.de/australia-oceania/australia-latest.osm.pbf", serve_tiles: "True", build_admins: "False", build_time_zones: "False", build_elevation: "False" }
+    environment: { tile_urls: "https://download.geofabrik.de/australia-oceania/australia-latest.osm.pbf", serve_tiles: "True", build_admins: "True", build_time_zones: "False", build_elevation: "False" }
     volumes: [valhalla_au:/custom_files]
 
   # Voice-to-text (Speaches: faster-whisper with an OpenAI-style API), CPU only. After the first start, download
