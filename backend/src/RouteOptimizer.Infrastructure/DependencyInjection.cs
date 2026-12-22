@@ -33,6 +33,7 @@ public static class DependencyInjection
         services.AddSingleton<IPasswordHasher, Pbkdf2PasswordHasher>();
 
         services.Configure<SmtpOptions>(config.GetSection("Smtp"));
+        services.Configure<RouteOptimizer.Application.Diagnostics.AlertOptions>(config.GetSection("Alerts"));
         if (string.IsNullOrWhiteSpace(config["Smtp:Host"]))
         {
             // Smtp:Disabled=true lets a first deployment run before an e-mail provider is chosen: codes go to the log.
@@ -71,6 +72,7 @@ public static class DependencyInjection
 
         services.AddScoped<AuthService>();
         services.AddScoped<AccountService>();
+        services.AddScoped<RouteOptimizer.Application.Diagnostics.CrashService>();
         services.AddScoped<SyncService>();
         services.AddScoped<GeocodeService>();
         return services;

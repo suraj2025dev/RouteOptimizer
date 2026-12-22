@@ -54,6 +54,9 @@ builder.Services.AddRateLimiter(o =>
     // Optimising is CPU-heavy: a few per minute per driver is plenty.
     o.AddPolicy("optimize", c => RateLimitPartition.GetTokenBucketLimiter(c.User.FindFirstValue("sub") ?? Ip(c), _ => new TokenBucketRateLimiterOptions
         { TokenLimit = 10, TokensPerPeriod = 1, ReplenishmentPeriod = TimeSpan.FromSeconds(10) }));
+    // Crash reports: a crash loop on one phone must not flood the table.
+    o.AddPolicy("diagnostics", c => RateLimitPartition.GetTokenBucketLimiter(Ip(c), _ => new TokenBucketRateLimiterOptions
+        { TokenLimit = 20, TokensPerPeriod = 1, ReplenishmentPeriod = TimeSpan.FromMinutes(1) }));
 });
 
 builder.Services.Configure<ForwardedHeadersOptions>(o =>
@@ -107,6 +110,7 @@ app.MapPod();
 app.MapBilling();
 app.MapTransfers();
 app.MapAccount();
+app.MapDiagnostics();
 
 app.Run();
 

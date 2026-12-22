@@ -242,6 +242,12 @@ s, b = call("POST", "/v1/billing/google/notify?secret=wrong", {"message": {"data
 
 s, b = call("POST", "/v1/auth/logout", {"refreshToken": new_refresh}); check("logout", s == 204, b)
 
+# Crash reports (kept on our own server).
+crash = {"appVersion": "smoke", "platform": "smoke-test", "message": "Smoke test error 123", "stack": "#0 main (smoke.dart:1)", "fatal": False}
+s, b = call("POST", "/v1/diagnostics/crash", crash); check("crash report from a signed-out phone", s == 204, b)
+s, b = call("POST", "/v1/diagnostics/crash", crash, tok); check("crash report from a signed-in phone", s == 204, b)
+s, b = call("POST", "/v1/diagnostics/crash", {**crash, "message": ""}); check("empty crash report refused", s == 400, b)
+
 # Account deletion (Google Play requires it in the app and on the web) and the privacy page.
 def form_post(path, fields):
     req = urllib.request.Request(BASE + path, data=urllib.parse.urlencode(fields).encode(), method="POST")

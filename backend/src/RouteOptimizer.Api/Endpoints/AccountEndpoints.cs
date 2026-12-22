@@ -90,6 +90,7 @@ public static class AccountEndpoints
           <li><b>Delivery proof:</b> photos, signatures and the name of the person who signed, when you take them.</li>
           <li><b>Voice:</b> recordings you make to add stops, and their text.</li>
           <li><b>Purchases:</b> the Google Play purchase token and plan. We never see your card details.</li>
+          <li><b>Crash reports:</b> when the app fails, the error, where in the app it happened, the app version and the Android version. Kept 90 days, on our server only.</li>
         </ul>
         <h2>How it is used</h2>
         <p>Only to run the app: syncing your routes between your phones, finding addresses, working out the best order and directions,
@@ -106,7 +107,7 @@ public static class AccountEndpoints
         <h2>Children</h2><p>The app is for working drivers and not meant for children under 13.</p>
         <h2>Changes</h2><p>If this policy changes, the app will tell you.</p>
         {Contact(cfg)}
-        <p>Last updated: 21 December 2026.</p>
+        <p>Last updated: 22 December 2026.</p>
         """;
     }
 }

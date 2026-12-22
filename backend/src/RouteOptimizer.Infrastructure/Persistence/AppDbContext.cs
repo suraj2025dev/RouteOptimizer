@@ -18,6 +18,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
     public DbSet<VoiceClip> VoiceClips => Set<VoiceClip>();
     public DbSet<PodFile> PodFiles => Set<PodFile>();
     public DbSet<Transfer> Transfers => Set<Transfer>();
+    public DbSet<CrashReport> CrashReports => Set<CrashReport>();
     public DbSet<Subscription> Subscriptions => Set<Subscription>();
     public DbSet<AppliedMutation> AppliedMutations => Set<AppliedMutation>();
 
@@ -63,6 +64,11 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
             e.HasOne<User>().WithMany().HasForeignKey(x => x.UserId);
         });
         b.Entity<AppliedMutation>().ToTable("applied_mutations");
+        b.Entity<CrashReport>(e =>
+        {
+            e.ToTable("crash_reports");
+            e.HasOne<User>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.SetNull);
+        });
         b.Entity<Stop>(e =>
         {
             e.ToTable("stops");

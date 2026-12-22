@@ -16,6 +16,7 @@ public interface IAppDb
     DbSet<PodFile> PodFiles { get; }
     DbSet<Transfer> Transfers { get; }
     DbSet<Subscription> Subscriptions { get; }
+    DbSet<CrashReport> CrashReports { get; }
     DbSet<AppliedMutation> AppliedMutations { get; }
 
     Task<int> SaveChangesAsync(CancellationToken ct = default);
