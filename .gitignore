@@ -14,3 +14,4 @@ deploy/.env
 deploy/secrets/
 backend/src/RouteOptimizer.Api/data/
 __pycache__/
+.watchdog-state.json
