@@ -9,6 +9,7 @@ Built in four milestones from `spoke_route_planner_ai_agent_skills.md`. Countrie
 | 2 Planning | Voice, camera and file import, route optimiser, time windows, breaks, lasso zones | done |
 | 3 On the road | Navigation and hand-off to Google Maps/Waze, delivered/failed with proof, driver-to-driver transfer, 10-stop free plan and Google Play subscriptions | done |
 | 4 Release | Emulator tests, signed release bundle, Google Play checklist | done in code; Play Console steps are yours |
+| 5 Launch readiness | E-mail codes, crash reports, uptime alerts, off-site encrypted backups | done |
 
 ## Why these map services (cost)
 
@@ -170,3 +171,23 @@ signed with the debug key and Play refuses it.
 ```
 cd mobile && flutter test integration_test --dart-define=API_BASE_URL=https://route.nephoenix.com
 ```
+
+## Operations (milestone 5)
+
+- **E-mail:** Titan Mail (`smtp.titan.email`, port 587) from `noreply@nurseswift.com`; settings in `deploy/.env`.
+- **Crash reports:** the app sends errors to `POST /v1/diagnostics/crash`; kept 90 days in `crash_reports`.
+  The first occurrence of an error each day is e-mailed to `Alerts__Email`.
+- **Backups:** `deploy/backup.sh` nightly at 3:00 AM Nepal time: database dump plus photos and voice, 14 days on the
+  VPS in `/opt/apps/route-backups/daily`, then an encrypted copy (rclone crypt) to Google Drive, 30 days.
+  The decryption passwords are in `~/Documents/RouteOptimizer-keys/offsite-backup-passwords.txt` on the owner's Mac.
+- **Uptime:** `deploy/watchdog.py` every 5 minutes e-mails `Alerts__Email` after 10 minutes down and on recovery.
+
+Crontab of the `deploy` user:
+
+```
+15 21 * * * /opt/apps/route/deploy/backup.sh >> /opt/apps/route-backups/backup.log 2>&1
+*/5 * * * * /usr/bin/python3 /opt/apps/route/deploy/watchdog.py https://route.nephoenix.com >> /opt/apps/route-backups/watchdog.log 2>&1
+```
+
+Restore: `gunzip -c database.sql.gz | docker compose exec -T db psql -U routeopt routeopt` into an empty database,
+and `docker compose exec -T api tar -xz -C /data < files.tar.gz`. From Drive: `rclone copy gcrypt:RouteOptimizer/<stamp> .` first.
