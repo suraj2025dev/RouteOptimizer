@@ -50,7 +50,7 @@ public static partial class AddressFormatter
         ["Northern Territory"] = "NT",
     };
 
-    private static string AuState(string region) => AuStates.TryGetValue(region, out var s) ? s : region.ToUpperInvariant();
+    public static string AuState(string region) => AuStates.TryGetValue(region, out var s) ? s : region.ToUpperInvariant();
 
     private static bool SameText(string a, string b) => string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
 

@@ -121,7 +121,10 @@ public sealed class PhotonGeocoder(HttpClient http, IOptions<PhotonOptions> opti
         var precision = house.Length > 0 || type == "house" ? Precisions.House
             : street.Length > 0 || type == "street" ? Precisions.Street
             : Precisions.Area;
-        return new GeocodeCandidate(address, lat, lng, precision, AddressFormatter.SingleLine(address), name.Length > 0 ? name : null, "photon");
+        return new GeocodeCandidate(address, lat, lng, precision, AddressFormatter.SingleLine(address), name.Length > 0 ? name : null, "photon")
+        {
+            HouseNumber = house, Street = street.Length > 0 ? street : type == "street" ? name : "",
+        };
     }
 
     private static string Join(string sep, params string[] parts) => string.Join(sep, parts.Where(x => x.Length > 0));

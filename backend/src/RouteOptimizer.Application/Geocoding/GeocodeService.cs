@@ -22,6 +22,9 @@ public sealed class GeocodeService(IGeocoder geocoder)
         if (q.Length > 200) throw AppError.Validation("Search text is too long.");
         limit = Math.Clamp(limit, 1, 10);
 
+        if (cc == "AU" && Domain.Addresses.AuStreetQuery.Parse(q) is { } typed)
+            return await SearchAuStreetAsync(typed, lat, lng, limit, Lang(lang), ct);
+
         var raw = await geocoder.SearchAsync(new GeocodeQuery(q, cc, lat, lng, limit * 2, Lang(lang)), ct);
         return raw
             .Where(c => string.Equals(c.Address.CountryCode, cc, StringComparison.OrdinalIgnoreCase))
@@ -29,6 +32,26 @@ public sealed class GeocodeService(IGeocoder geocoder)
             .OrderBy(x => Rank(x.c.Precision)).ThenBy(x => x.i) // keep the geocoder's relevance order within a precision
             .Select(x => ToDto(x.c))
             .DistinctBy(d => (d.Label, Math.Round(d.Lat, 4), Math.Round(d.Lng, 4)))
+            .Take(limit)
+            .ToList();
+    }
+
+    /// <summary>"1/54 Hill St": search the building, the unit as typed (some are mapped) and the street on its own.</summary>
+    private async Task<IReadOnlyList<GeocodeResultDto>> SearchAuStreetAsync(
+        Domain.Addresses.AuStreetQuery typed, double? lat, double? lng, int limit, string lang, CancellationToken ct)
+    {
+        const int Pool = 50; // the right street is often below suburbs of the same name
+        Task<IReadOnlyList<GeocodeCandidate>> Find(string text) => geocoder.SearchAsync(new GeocodeQuery(text, "AU", lat, lng, Pool, lang), ct);
+
+        var building = Find(typed.WithoutUnit);
+        var unit = typed.Unit.Length > 0 ? Find($"{typed.Number} {typed.Street}") : Task.FromResult<IReadOnlyList<GeocodeCandidate>>([]);
+        var street = typed.Street.Length >= 3 ? Find(typed.Street) : Task.FromResult<IReadOnlyList<GeocodeCandidate>>([]);
+        await Task.WhenAll(building, unit, street);
+        var found = building.Result.Concat(unit.Result).Concat(street.Result);
+
+        return AuStreetRanker.Rank(typed, found.Where(c => string.Equals(c.Address.CountryCode, "AU", StringComparison.OrdinalIgnoreCase)))
+            .Select(ToDto)
+            .DistinctBy(d => d.Label)
             .Take(limit)
             .ToList();
     }
