@@ -87,7 +87,35 @@ docker compose up -d --build db api valhalla-np photon-np
 ```
 
 The API then listens on 127.0.0.1:8085 only. Add `nginx-routeoptimizer.conf` as an nginx site (the first line says how) and run certbot for HTTPS.
-Australia and voice are off; add `--profile australia` or `--profile voice` when the server has room.
+Australia and voice are off; add `--profile voice` for voice, and see below for Australia.
+
+### Turn on Australia (shared VPS)
+
+The app and the API already handle both countries (each driver picks one at sign-up or in Settings); this adds Australia's data.
+Measured in December 2026 with 2 road-service threads:
+
+| Service | Building, once | Running (memory limit) | Disk |
+|---|---|---|---|
+| Address search (`photon-au`) | 2 GB of memory, about 20 minutes | 0.4-0.5 GB (1 GB) | 1.7 GB |
+| Roads (`valhalla-au`) | 3 GB of memory, about 10 minutes on 4 cores | up to 1.3 GB (1.5 GB) | 3.7 GB, 7 GB while building |
+
+So allow **2.5 GB of free memory to run it, and 3 GB while building**. Check `free -h` first; build one service at a time:
+
+```
+export COMPOSE_FILE=docker-compose.yml:docker-compose.shared.yml COMPOSE_PROJECT_NAME=routeoptimizer COMPOSE_PROFILES=australia
+PHOTON_AU_MEMORY=2g JAVA_PARAMS=-Xmx1g ./import-photon-country.sh photon-au au australia-oceania
+docker compose up -d photon-au                           # back to its 1 GB limit
+VALHALLA_AU_MEMORY=3g docker compose up -d valhalla-au   # wait for "Finished tarring" in: docker compose logs -f valhalla-au
+docker compose up -d valhalla-au                         # back to its 1.5 GB limit
+```
+
+Then in `.env` set `COMPOSE_PROFILES=australia`, `AU_PHOTON_URL=http://photon-au:2322` and `AU_VALHALLA_URL=http://valhalla-au:8002`,
+and run `docker compose up -d api`. To turn it off again, empty the two URLs and restart the API.
+Not enough memory on the server? Build on another machine and copy the two volumes over, or run both services on a second
+server on a private network (they have no password, so never open their ports to the internet) and point the two URLs at it.
+
+**Australian address search** reads unit addresses ("1/54 Hill St", "Unit 1, 54 Hill St"), lists the typed street before suburbs
+of the same name, and keeps the typed number when OpenStreetMap knows only the street (marked **Confirm location**).
 
 ## How offline sync works
 

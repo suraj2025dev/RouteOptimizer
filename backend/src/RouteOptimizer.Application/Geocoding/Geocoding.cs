@@ -14,6 +14,10 @@ public static class Precisions
 public sealed record GeocodeCandidate(
     Address Address, double Lat, double Lng, string Precision, string Label, string? Name, string Source)
 {
+    /// <summary>The number and street on their own (Address.Line1 joins them), when the geocoder gives them.</summary>
+    public string HouseNumber { get; init; } = "";
+    public string Street { get; init; } = "";
+
     /// <summary>
     /// Only a house-level match is trusted as exact. A street or area match is marked approximate so the app asks the
     /// driver to confirm the pin (common in Nepal, where few houses are numbered in OpenStreetMap).
