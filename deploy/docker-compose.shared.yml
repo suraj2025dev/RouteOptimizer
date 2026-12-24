@@ -20,10 +20,10 @@ services:
   valhalla-np:
     deploy: { resources: { limits: { memory: 1536m } } }
   photon-au:
-    profiles: ["australia"]
-    # Australia only (no New Zealand or Pacific), built once by import-photon-country.sh like Nepal's.
-    environment: { IMPORT_MODE: jsonl, INITIAL_DOWNLOAD: "FALSE", UPDATE_STRATEGY: DISABLED }
-    deploy: { resources: { limits: { memory: "${PHOTON_AU_MEMORY:-1g}" } } }
+    profiles: ["australia", "australia-search"]   # australia-search: autocomplete without the road service
+    # Downloads the ready-made index on first start (nothing is built here); no automatic refresh on a shared VPS.
+    environment: { UPDATE_STRATEGY: DISABLED }
+    deploy: { resources: { limits: { memory: 1g } } }
   valhalla-au:
     profiles: ["australia"]
     # Serving fits in 1.5 GB (1 GB was killed under load). The first start builds the roads and needs 3 GB.
