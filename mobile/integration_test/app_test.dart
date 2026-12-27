@@ -56,11 +56,11 @@ void main() {
     await pumpUntil(t, find.widgetWithText(TextField, 'Name'));
     await t.enterText(find.widgetWithText(TextField, 'Name'), 'E2E Kathmandu');
     await t.tap(find.text('Save'));
-    await pumpUntil(t, find.text('Add stops'));
+    await pumpUntil(t, find.text('Type address'));
 
     // Three stops found through address search (the server's Nepal index).
-    await t.tap(find.text('Add stops'));
-    await pumpUntil(t, find.text('Search an address or place'));
+    await t.tap(find.text('Type address'));
+    await pumpUntil(t, find.text('Or type an address'));
     for (final q in ['Thamel', 'Patan Durbar Square', 'Boudhanath']) {
       await addStop(t, q);
     }

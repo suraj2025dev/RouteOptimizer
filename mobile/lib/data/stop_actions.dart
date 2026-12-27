@@ -19,7 +19,7 @@ class StopActions {
     return id;
   }
 
-  /// Adds a stop at the end of the route. The stop type's presets fill in order pin, dwell time and window.
+  /// Adds a stop at the end of the route. [type] is Delivery or Pickup.
   Future<String> addStop({
     required String routeId,
     required Address address,
@@ -37,18 +37,11 @@ class StopActions {
       'lat': lat,
       'lng': lng,
       'locationStatus': lat == null ? 'missing' : locationStatus,
-      if (type != null) ...presetsOf(type),
+      if (type != null) 'stopTypeId': type.id,
       ...extra,
     });
     return id;
   }
-
-  static Map<String, Object?> presetsOf(StopTypeRow t) => {
-        'stopTypeId': t.id,
-        if (t.defaultOrderPin != 'none') 'orderPin': t.defaultOrderPin,
-        if (t.defaultDwellSeconds != null) 'dwellSeconds': t.defaultDwellSeconds,
-        if (t.defaultWindowStart != null && t.defaultWindowEnd != null) 'timeWindows': ['${t.defaultWindowStart}-${t.defaultWindowEnd}'],
-      };
 
   /// Copies a route to a new day. With [unfinishedOnly], only stops not delivered (pending or failed) come along:
   /// the carry-over of yesterday's leftovers. Stop details, package places and notes are kept; status and ETAs reset.

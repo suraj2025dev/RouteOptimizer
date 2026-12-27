@@ -11,7 +11,6 @@ import 'features/auth/auth_screens.dart';
 import 'features/routes/route_screen.dart';
 import 'features/routes/routes_screen.dart';
 import 'features/settings/settings_screen.dart';
-import 'features/stop_types/stop_types_screen.dart';
 import 'features/stops/stop_editor_screen.dart';
 import 'features/drive/pod.dart';
 import 'features/plans/plans.dart';
@@ -40,7 +39,6 @@ final _routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/settings', builder: (_, _) => const SettingsScreen()),
       GoRoute(path: '/plans', builder: (_, _) => const PlansScreen()),
       GoRoute(path: '/receive', builder: (_, s) => ReceiveStopsScreen(code: s.uri.queryParameters['code'])),
-      GoRoute(path: '/stop-types', builder: (_, _) => const StopTypesScreen()),
       GoRoute(path: '/routes/:id', builder: (_, s) => RouteScreen(routeId: s.pathParameters['id']!)),
       GoRoute(path: '/routes/:id/stops/:stopId', builder: (_, s) => StopEditorScreen(routeId: s.pathParameters['id']!, stopId: s.pathParameters['stopId']!)),
     ],
