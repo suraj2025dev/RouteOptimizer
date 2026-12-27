@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/address/address_formatter.dart';
@@ -7,10 +8,12 @@ import '../../data/db/database.dart';
 import '../../data/queries.dart';
 import '../../data/timeline.dart';
 import '../../providers.dart';
+import '../../sync/sync_engine.dart';
 import '../../widgets/common.dart';
 import '../map/route_map.dart';
 import '../stops/add_stop_screen.dart';
 import '../stops/package_finder.dart';
+import 'current_route.dart';
 import 'plan_sheet.dart';
 import 'planning.dart';
 import '../drive/drive_screen.dart';
@@ -23,10 +26,10 @@ final stopTypesProvider = StreamProvider<List<StopTypeRow>>((ref) => ref.watch(q
 
 Color parseColor(String hex) => Color(int.parse('FF${hex.replaceFirst('#', '')}', radix: 16));
 
-/// The route on a map, with its stops as a list in a sheet over it. Drag the sheet down for the map, up for the list.
+/// The app's main screen: the current route on a map, with its stops as a list in a sheet over it. Drag the sheet down
+/// for the map, up for the list. The other routes are in the side menu.
 class RouteScreen extends ConsumerStatefulWidget {
-  const RouteScreen({super.key, required this.routeId});
-  final String routeId;
+  const RouteScreen({super.key});
 
   @override
   ConsumerState<RouteScreen> createState() => _RouteScreenState();
@@ -41,8 +44,26 @@ class _RouteScreenState extends ConsumerState<RouteScreen> {
     super.dispose();
   }
 
-  void _add({required bool typing}) =>
-      Navigator.of(context).push(MaterialPageRoute(builder: (_) => AddStopScreen(routeId: widget.routeId, typing: typing)));
+  bool _starting = false;
+
+  /// Opens the add screen for the route on the map. With no route yet, today's is made first.
+  Future<void> _add({required String? routeId, required bool typing}) async {
+    var id = routeId;
+    if (id == null) {
+      if (_starting) return;
+      _starting = true;
+      try {
+        final now = DateTime.now();
+        id = await ref.read(stopActionsProvider).createRoute(defaultRouteName(now), now);
+        await ref.read(currentRouteProvider.notifier).open(id);
+        ref.read(syncEngineProvider).schedule();
+      } finally {
+        _starting = false;
+      }
+    }
+    if (!mounted) return;
+    await Navigator.of(context).push(MaterialPageRoute(builder: (_) => AddStopScreen(routeId: id!, typing: typing)));
+  }
 
   void _moveSheet(double size) {
     if (_sheet.isAttached) _sheet.animateTo(size, duration: const Duration(milliseconds: 250), curve: Curves.easeOut);
@@ -50,58 +71,84 @@ class _RouteScreenState extends ConsumerState<RouteScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final routeId = widget.routeId;
-    final route = ref.watch(routeProvider(routeId)).value;
-    final stops = ref.watch(stopsProvider(routeId));
+    final routes = ref.watch(routesListProvider);
+    final opened = ref.watch(currentRouteProvider);
+    final routeId = routeToShow(
+      routes.value ?? const [],
+      opened: opened,
+      picked: ref.read(currentRouteProvider.notifier).picked,
+      today: DateFormat('yyyy-MM-dd').format(DateTime.now()),
+    );
+    final route = routes.value?.where((r) => r.route.id == routeId).firstOrNull?.route;
+    // The map stays up while another route's stops load, so switching routes does not reload it.
+    final AsyncValue<List<StopRow>> stops = routeId == null ? const AsyncData([]) : ref.watch(stopsProvider(routeId));
+    final list = stops.value ?? const <StopRow>[];
+    // Right after signing in, the driver's routes may still be on their way: don't offer to start a new one yet.
+    ref.watch(syncStatusProvider);
+    final sync = ref.read(syncEngineProvider).current;
+    final firstSync = route == null && sync.phase == SyncPhase.syncing && sync.lastSynced == null;
+    final date = route == null ? null : DateTime.tryParse(route.routeDate);
     return Scaffold(
+      drawer: RoutesDrawer(shownId: routeId),
+      // Swiping from the edge moves the map (or is Android's Back); the menu button opens the routes.
+      drawerEnableOpenDragGesture: false,
       appBar: AppBar(
-        title: Text(route?.name ?? 'Route'),
+        leading: Builder(
+          builder: (context) => IconButton(icon: const Icon(Icons.menu), tooltip: 'Routes', onPressed: () => Scaffold.of(context).openDrawer()),
+        ),
+        title: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(route?.name ?? 'Route Optimizer', overflow: TextOverflow.ellipsis),
+          if (date != null) Text(DateFormat.MMMEd().format(date), style: Theme.of(context).textTheme.bodySmall),
+        ]),
         actions: [
-          IconButton(
-            icon: const Icon(Icons.navigation_outlined),
-            tooltip: 'Start driving',
-            onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => DriveScreen(routeId: routeId))),
-          ),
-          IconButton(
-            icon: const Icon(Icons.inventory_2_outlined),
-            tooltip: 'Find a package',
-            onPressed: () => showPackageFinder(context, routeId),
-          ),
-          if (route != null) RouteMenu(route: route, stops: stops.value ?? const []),
+          if (route != null) ...[
+            IconButton(
+              icon: const Icon(Icons.navigation_outlined),
+              tooltip: 'Start driving',
+              onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => DriveScreen(routeId: route.id))),
+            ),
+            IconButton(
+              icon: const Icon(Icons.inventory_2_outlined),
+              tooltip: 'Find a package',
+              onPressed: () => showPackageFinder(context, route.id),
+            ),
+            RouteMenu(route: route, stops: list),
+          ],
         ],
       ),
       body: Column(children: [
         const SyncBanner(),
         Expanded(
-          child: stops.when(
-            loading: () => const Center(child: CircularProgressIndicator()),
-            error: (e, _) => Center(child: Text(errorText(e))),
-            data: (list) => route == null
-                ? const SizedBox.shrink()
-                : LayoutBuilder(builder: (context, box) {
-                    // Pulled down, the sheet still shows its handle and the two add buttons.
-                    final low = ((_sheetTop + MediaQuery.paddingOf(context).bottom) / box.maxHeight).clamp(0.05, 0.9);
-                    final middle = low > 0.45 ? low : 0.45;
-                    return Stack(children: [
-                      RouteMap(
-                        route: route,
-                        stops: list,
-                        bottomInset: box.maxHeight * middle,
-                        onStopTap: (s) => context.push('/routes/$routeId/stops/${s.id}'),
-                        onDrawingChanged: (drawing) => _moveSheet(drawing ? low : middle),
-                      ),
-                      DraggableScrollableSheet(
-                        controller: _sheet,
-                        minChildSize: low,
-                        initialChildSize: middle,
-                        snap: true,
-                        snapSizes: [middle],
-                        maxChildSize: 1,
-                        builder: (context, scroll) => _StopSheet(route: route, stops: list, scroll: scroll, onAdd: _add),
-                      ),
-                    ]);
-                  }),
-          ),
+          child: LayoutBuilder(builder: (context, box) {
+            // Pulled down, the sheet still shows its handle and the two add buttons.
+            final low = ((_sheetTop + MediaQuery.paddingOf(context).bottom) / box.maxHeight).clamp(0.05, 0.9);
+            final middle = low > 0.45 ? low : 0.45;
+            return Stack(children: [
+              RouteMap(
+                route: route,
+                stops: list,
+                bottomInset: box.maxHeight * middle,
+                onStopTap: (s) => context.push('/routes/${s.routeId}/stops/${s.id}'),
+                onDrawingChanged: (drawing) => _moveSheet(drawing ? low : middle),
+              ),
+              DraggableScrollableSheet(
+                controller: _sheet,
+                minChildSize: low,
+                initialChildSize: middle,
+                snap: true,
+                snapSizes: [middle],
+                maxChildSize: 1,
+                builder: (context, scroll) => _StopSheet(
+                  route: route,
+                  stops: list,
+                  loading: routes.isLoading || stops.isLoading || firstSync,
+                  error: routes.error ?? stops.error,
+                  scroll: scroll,
+                  onAdd: ({required typing}) => _add(routeId: routeId, typing: typing),
+                ),
+              ),
+            ]);
+          }),
         ),
       ]),
     );
@@ -112,9 +159,11 @@ class _RouteScreenState extends ConsumerState<RouteScreen> {
 const _sheetTop = 84.0;
 
 class _StopSheet extends ConsumerWidget {
-  const _StopSheet({required this.route, required this.stops, required this.scroll, required this.onAdd});
-  final RouteRow route;
+  const _StopSheet({required this.route, required this.stops, required this.loading, required this.error, required this.scroll, required this.onAdd});
+  final RouteRow? route;
   final List<StopRow> stops;
+  final bool loading;
+  final Object? error;
   final ScrollController scroll;
   final void Function({required bool typing}) onAdd;
 
@@ -145,7 +194,7 @@ class _StopSheet extends ConsumerWidget {
                     Expanded(
                       child: FilledButton.icon(
                         style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
-                        onPressed: () => onAdd(typing: false),
+                        onPressed: loading ? null : () => onAdd(typing: false),
                         icon: const Icon(Icons.document_scanner_outlined),
                         label: const Text('Scan label'),
                       ),
@@ -154,7 +203,7 @@ class _StopSheet extends ConsumerWidget {
                     Expanded(
                       child: OutlinedButton.icon(
                         style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
-                        onPressed: () => onAdd(typing: true),
+                        onPressed: loading ? null : () => onAdd(typing: true),
                         icon: const Icon(Icons.keyboard_outlined),
                         label: const Text('Type address'),
                       ),
@@ -172,12 +221,22 @@ class _StopSheet extends ConsumerWidget {
   }
 
   List<Widget> _list(BuildContext context, WidgetRef ref) {
-    if (stops.isEmpty) {
-      return const [
+    final route = this.route;
+    if (route == null || stops.isEmpty) {
+      return [
         SliverToBoxAdapter(
           child: Padding(
-            padding: EdgeInsets.all(32),
-            child: Text('No stops yet. Scan a parcel label or type an address. The ⋮ menu can also import a file or take dictation.', textAlign: TextAlign.center),
+            padding: const EdgeInsets.all(32),
+            child: loading
+                ? const Center(child: CircularProgressIndicator())
+                : Text(
+                    error != null
+                        ? errorText(error!)
+                        : route == null
+                            ? 'Scan a parcel label or type an address to start today’s route.'
+                            : 'No stops yet. Scan a parcel label or type an address. The ⋮ menu can also import a file or take dictation.',
+                    textAlign: TextAlign.center,
+                  ),
           ),
         ),
       ];

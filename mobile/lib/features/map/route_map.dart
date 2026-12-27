@@ -22,7 +22,8 @@ const zoneColors = ['#8E24AA', '#00897B', '#F4511E', '#3949AB', '#C0CA33', '#6D4
 /// cluster of pins with a finger; zones are driven in their order when optimising.
 class RouteMap extends ConsumerStatefulWidget {
   const RouteMap({super.key, required this.route, required this.stops, required this.onStopTap, this.bottomInset = 0, this.onDrawingChanged});
-  final RouteRow route;
+  /// Null while there is no route yet: just the map.
+  final RouteRow? route;
   final List<StopRow> stops;
   final void Function(StopRow stop) onStopTap;
 
@@ -44,12 +45,12 @@ class _RouteMapState extends ConsumerState<RouteMap> {
   /// Pin images already added to the current map style.
   final Set<String> _images = {};
 
-  List<Map<String, dynamic>> get _zones => (jsonDecode(widget.route.zones) as List).cast<Map<String, dynamic>>();
+  List<Map<String, dynamic>> get _zones => (jsonDecode(widget.route?.zones ?? '[]') as List).cast<Map<String, dynamic>>();
 
   @override
   void didUpdateWidget(covariant RouteMap old) {
     super.didUpdateWidget(old);
-    if (!_styleReady || (listEquals(old.stops, widget.stops) && old.route.zones == widget.route.zones)) return;
+    if (!_styleReady || (listEquals(old.stops, widget.stops) && old.route?.zones == widget.route?.zones)) return;
     // Show new pins (stops were just added, or a location was set); otherwise leave the map where the driver put it.
     final before = {for (final s in old.stops) (s.id, s.lat, s.lng)};
     _draw(fit: widget.stops.any((s) => s.lat != null && !before.contains((s.id, s.lat, s.lng))));
@@ -118,6 +119,17 @@ class _RouteMapState extends ConsumerState<RouteMap> {
     }
   }
 
+  /// With no pins to fit, starts where the driver is instead of showing the whole country.
+  Future<void> _showDriver() async {
+    if (widget.stops.any((s) => s.lat != null)) return;
+    final pos = await ref.read(positionProvider.future);
+    if (!mounted || widget.stops.any((s) => s.lat != null)) return;
+    final country = AppConfig.countryCentre[ref.read(sessionProvider)?.countryCode ?? 'NP']!;
+    if (pos.lat == country.lat && pos.lng == country.lng) return; // position unknown
+    await _map?.moveCamera(CameraUpdate.newLatLngZoom(LatLng(pos.lat, pos.lng), 14));
+    await _map?.moveCamera(CameraUpdate.scrollBy(0, widget.bottomInset / 2));
+  }
+
   void _onTap(Map<String, dynamic>? data) {
     final id = data?['id'];
     final stop = widget.stops.where((s) => s.id == id).firstOrNull;
@@ -149,13 +161,13 @@ class _RouteMapState extends ConsumerState<RouteMap> {
     final zones = _zones;
     final order = zones.isEmpty ? 0 : zones.map((z) => z['order'] as int).reduce((a, b) => a > b ? a : b) + 1;
     final zone = {'id': newId(), 'name': 'Zone ${zones.length + 1}', 'color': zoneColors[zones.length % zoneColors.length], 'order': order, 'polygon': polygon};
-    await ref.read(localStoreProvider).upsert(Entities.route, widget.route.id, {'zones': [...zones, zone]});
+    await ref.read(localStoreProvider).upsert(Entities.route, widget.route!.id, {'zones': [...zones, zone]});
     ref.read(syncEngineProvider).schedule();
     if (mounted) showSnack(context, '${zone['name']} added. Zones are driven in order when you optimise.');
   }
 
   Future<void> _manageZones() async {
-    await showModalBottomSheet(context: context, builder: (_) => _ZonesSheet(route: widget.route));
+    await showModalBottomSheet(context: context, builder: (_) => _ZonesSheet(route: widget.route!));
   }
 
   @override
@@ -185,6 +197,7 @@ class _RouteMapState extends ConsumerState<RouteMap> {
           _styleReady = true;
           _images.clear();
           _draw(fit: true);
+          _showDriver();
         },
       ),
       if (_drawing)
@@ -201,7 +214,7 @@ class _RouteMapState extends ConsumerState<RouteMap> {
         left: 12,
         top: 12,
         child: Wrap(spacing: 8, children: [
-          FilledButton.tonalIcon(
+          if (widget.route != null) FilledButton.tonalIcon(
             onPressed: () => _setDrawing(!_drawing),
             icon: Icon(_drawing ? Icons.close : Icons.gesture),
             label: Text(_drawing ? 'Cancel' : 'Draw zone'),

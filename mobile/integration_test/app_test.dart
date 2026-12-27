@@ -49,14 +49,16 @@ void main() {
     await t.enterText(find.widgetWithText(TextField, 'Password').last, password);
     await t.tap(find.text('Nepal'));
     await t.tap(find.widgetWithText(FilledButton, 'Create account'));
-    await pumpUntil(t, find.text('New route'));
+    await pumpUntil(t, find.byTooltip('Routes'));
 
-    // New route.
+    // The map opens first; new routes are made in the side menu.
+    await t.tap(find.byTooltip('Routes'));
+    await pumpUntil(t, find.text('New route'));
     await t.tap(find.text('New route'));
     await pumpUntil(t, find.widgetWithText(TextField, 'Name'));
     await t.enterText(find.widgetWithText(TextField, 'Name'), 'E2E Kathmandu');
     await t.tap(find.text('Save'));
-    await pumpUntil(t, find.text('Type address'));
+    await pumpUntil(t, find.text('E2E Kathmandu'));
 
     // Three stops found through address search (the server's Nepal index).
     await t.tap(find.text('Type address'));
@@ -72,9 +74,9 @@ void main() {
     await pumpUntil(t, find.text('Optimised'), timeout: const Duration(seconds: 60));
 
     // Delete the account from Settings.
-    await t.pageBack();
-    await pumpUntil(t, find.byTooltip('Settings'));
-    await t.tap(find.byTooltip('Settings'));
+    await t.tap(find.byTooltip('Routes'));
+    await pumpUntil(t, find.text('Settings'));
+    await t.tap(find.text('Settings'));
     await pumpUntil(t, find.text('Delete account'));
     await t.scrollUntilVisible(find.text('Delete account'), 200);
     await pumpUntil(t, find.text('Delete account').hitTestable()); // a passing message can cover it
