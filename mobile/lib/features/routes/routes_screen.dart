@@ -8,69 +8,86 @@ import '../../data/queries.dart';
 import '../../data/stop_actions.dart';
 import '../../providers.dart';
 import '../../widgets/common.dart';
+import 'current_route.dart';
 
 final routesListProvider = StreamProvider<List<RouteSummary>>((ref) => ref.watch(queriesProvider).watchRoutes());
 final stopActionsProvider = Provider((ref) => StopActions(ref.watch(localStoreProvider), ref.watch(queriesProvider)));
 
-class RoutesScreen extends ConsumerWidget {
-  const RoutesScreen({super.key});
+/// The side menu over the map: the driver's routes, then receiving stops and settings.
+class RoutesDrawer extends ConsumerWidget {
+  const RoutesDrawer({super.key, required this.shownId});
+
+  /// The route on the map now.
+  final String? shownId;
 
   Future<void> _newRoute(BuildContext context, WidgetRef ref) async {
     final result = await showDialog<(String, DateTime)>(context: context, builder: (_) => const RouteDialog());
     if (result == null) return;
     final id = await ref.read(stopActionsProvider).createRoute(result.$1, result.$2);
     ref.read(syncEngineProvider).schedule();
-    if (context.mounted) context.push('/routes/$id');
+    await ref.read(currentRouteProvider.notifier).open(id);
+    if (context.mounted) Navigator.pop(context);
+  }
+
+  void _go(BuildContext context, String path) {
+    final router = GoRouter.of(context);
+    Navigator.pop(context);
+    router.push(path);
   }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final routes = ref.watch(routesListProvider);
-    return Scaffold(
-      appBar: AppBar(title: const Text('Routes'), actions: [
-        IconButton(icon: const Icon(Icons.move_to_inbox_outlined), tooltip: 'Receive stops', onPressed: () => context.push('/receive')),
-        IconButton(icon: const Icon(Icons.settings), tooltip: 'Settings', onPressed: () => context.push('/settings')),
-      ]),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => _newRoute(context, ref),
-        icon: const Icon(Icons.add),
-        label: const Text('New route'),
-      ),
-      body: Column(children: [
-        const SyncBanner(),
-        Expanded(
-          child: RefreshIndicator(
-            onRefresh: () => ref.read(syncEngineProvider).syncNow(),
-            child: routes.when(
-              loading: () => const Center(child: CircularProgressIndicator()),
-              error: (e, _) => Center(child: Text(errorText(e))),
-              data: (list) => list.isEmpty
-                  ? ListView(children: const [
-                      SizedBox(height: 120),
-                      Center(child: Text('No routes yet.\nTap “New route” to plan your first one.', textAlign: TextAlign.center)),
-                    ])
-                  : ListView.builder(
-                      padding: const EdgeInsets.only(bottom: 96),
-                      itemCount: list.length,
-                      itemBuilder: (_, i) => _RouteTile(list[i]),
-                    ),
+    return Drawer(
+      child: SafeArea(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+            child: Text('Routes', style: Theme.of(context).textTheme.titleLarge),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: FilledButton.icon(onPressed: () => _newRoute(context, ref), icon: const Icon(Icons.add), label: const Text('New route')),
+          ),
+          const SizedBox(height: 8),
+          Expanded(
+            child: RefreshIndicator(
+              onRefresh: () => ref.read(syncEngineProvider).syncNow(),
+              child: routes.when(
+                loading: () => const Center(child: CircularProgressIndicator()),
+                error: (e, _) => Center(child: Text(errorText(e))),
+                data: (list) => ListView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: EdgeInsets.zero,
+                  children: [
+                    if (list.isEmpty) const Padding(padding: EdgeInsets.all(24), child: Text('No routes yet.', textAlign: TextAlign.center)),
+                    for (final r in list) _RouteTile(r, shown: r.route.id == shownId),
+                  ],
+                ),
+              ),
             ),
           ),
-        ),
-      ]),
+          const Divider(height: 1),
+          ListTile(leading: const Icon(Icons.move_to_inbox_outlined), title: const Text('Receive stops'), onTap: () => _go(context, '/receive')),
+          ListTile(leading: const Icon(Icons.settings), title: const Text('Settings'), onTap: () => _go(context, '/settings')),
+        ]),
+      ),
     );
   }
 }
 
 class _RouteTile extends ConsumerWidget {
-  const _RouteTile(this.s);
+  const _RouteTile(this.s, {required this.shown});
   final RouteSummary s;
+  final bool shown;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final date = DateTime.tryParse(s.route.routeDate);
     final dateText = date == null ? s.route.routeDate : DateFormat.MMMEd().format(date);
     return ListTile(
+      selected: shown,
+      selectedTileColor: Theme.of(context).colorScheme.secondaryContainer,
       leading: CircleAvatar(child: Text('${s.stopCount}')),
       title: Text(s.route.name, style: const TextStyle(fontWeight: FontWeight.w600)),
       subtitle: Text('$dateText · ${s.stopCount} stop${s.stopCount == 1 ? '' : 's'}${s.doneCount > 0 ? ' · ${s.doneCount} done' : ''}'),
@@ -97,7 +114,10 @@ class _RouteTile extends ConsumerWidget {
           PopupMenuItem(value: 'delete', child: Text('Delete')),
         ],
       ),
-      onTap: () => context.push('/routes/${s.route.id}'),
+      onTap: () {
+        ref.read(currentRouteProvider.notifier).open(s.route.id);
+        Navigator.pop(context);
+      },
     );
   }
 }
@@ -116,6 +136,8 @@ Future<bool> confirm(BuildContext context, String title, String body, {String ac
     ) ??
     false;
 
+String defaultRouteName(DateTime day) => 'Route ${DateFormat.MMMd().format(day)}';
+
 class RouteDialog extends StatefulWidget {
   const RouteDialog({super.key, this.initialName, this.initialDate});
   final String? initialName;
@@ -126,7 +148,7 @@ class RouteDialog extends StatefulWidget {
 
 class _RouteDialogState extends State<RouteDialog> {
   late DateTime _date = widget.initialDate ?? DateTime.now();
-  late final _name = TextEditingController(text: widget.initialName ?? 'Route ${DateFormat.MMMd().format(DateTime.now())}');
+  late final _name = TextEditingController(text: widget.initialName ?? defaultRouteName(DateTime.now()));
 
   @override
   Widget build(BuildContext context) => AlertDialog(

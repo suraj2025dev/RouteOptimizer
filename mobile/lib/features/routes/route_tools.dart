@@ -1,5 +1,4 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -9,6 +8,7 @@ import '../../widgets/common.dart';
 import '../import/import_screen.dart';
 import '../voice/dictate_screen.dart';
 import '../transfer/transfer_screens.dart';
+import 'current_route.dart';
 import 'plan_sheet.dart';
 import 'planning.dart';
 import 'routes_screen.dart';
@@ -38,7 +38,7 @@ class RouteMenu extends ConsumerWidget {
     ref.read(syncEngineProvider).schedule();
     if (!context.mounted) return;
     showSnack(context, unfinished ? '$left unfinished stop${left == 1 ? '' : 's'} carried over to ${DateFormat.MMMEd().format(r.$2)}.' : 'Route copied.');
-    context.pushReplacement('/routes/$id');
+    await ref.read(currentRouteProvider.notifier).open(id);
   }
 
   @override

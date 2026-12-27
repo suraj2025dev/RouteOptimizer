@@ -15,6 +15,7 @@ import '../../data/queries.dart';
 import '../../providers.dart';
 import '../../widgets/common.dart';
 import '../plans/plans.dart';
+import '../routes/current_route.dart';
 import '../routes/route_screen.dart';
 import '../routes/routes_screen.dart';
 
@@ -200,11 +201,12 @@ class _ReceiveStopsScreenState extends ConsumerState<ReceiveStopsScreen> {
     setState(() => _busy = true);
     final ok = await runGuarded(context, () async {
       final from = _preview!['fromName'] as String;
-      await ref.read(apiProvider).post('/v1/transfers/$_code/accept', body: {
+      final res = await ref.read(apiProvider).post('/v1/transfers/$_code/accept', body: {
         'routeId': ?_routeId,
         if (_routeId == null) 'routeName': 'From $from',
-      });
+      }) as Map<String, dynamic>;
       await ref.read(syncEngineProvider).syncNow();
+      await ref.read(currentRouteProvider.notifier).open(res['routeId'] as String); // show them on the map
     });
     if (!mounted) return;
     setState(() => _busy = false);

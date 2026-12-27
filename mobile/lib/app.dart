@@ -9,7 +9,6 @@ import 'package:material_ui/material_ui.dart';
 import 'core/theme/app_theme.dart';
 import 'features/auth/auth_screens.dart';
 import 'features/routes/route_screen.dart';
-import 'features/routes/routes_screen.dart';
 import 'features/settings/settings_screen.dart';
 import 'features/stops/stop_editor_screen.dart';
 import 'features/drive/pod.dart';
@@ -35,11 +34,10 @@ final _routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/auth/login', builder: (_, _) => const LoginScreen()),
       GoRoute(path: '/auth/register', builder: (_, _) => const RegisterScreen()),
       GoRoute(path: '/auth/forgot', builder: (_, _) => const ForgotPasswordScreen()),
-      GoRoute(path: '/', builder: (_, _) => const RoutesScreen()),
+      GoRoute(path: '/', builder: (_, _) => const RouteScreen()),
       GoRoute(path: '/settings', builder: (_, _) => const SettingsScreen()),
       GoRoute(path: '/plans', builder: (_, _) => const PlansScreen()),
       GoRoute(path: '/receive', builder: (_, s) => ReceiveStopsScreen(code: s.uri.queryParameters['code'])),
-      GoRoute(path: '/routes/:id', builder: (_, s) => RouteScreen(routeId: s.pathParameters['id']!)),
       GoRoute(path: '/routes/:id/stops/:stopId', builder: (_, s) => StopEditorScreen(routeId: s.pathParameters['id']!, stopId: s.pathParameters['stopId']!)),
     ],
   );

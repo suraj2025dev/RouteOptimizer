@@ -17,6 +17,8 @@ import 'package:route_optimizer/core/auth/token_store.dart';
 import 'package:route_optimizer/core/theme/app_theme.dart';
 import 'package:route_optimizer/data/db/database.dart';
 import 'package:route_optimizer/data/local_store.dart';
+import 'package:route_optimizer/data/queries.dart';
+import 'package:route_optimizer/features/routes/current_route.dart';
 import 'package:route_optimizer/features/routes/route_screen.dart';
 import 'package:route_optimizer/features/stops/add_stop_screen.dart';
 import 'package:route_optimizer/features/stops/geocode.dart';
@@ -78,6 +80,8 @@ class FakeGeocoder implements Geocoder {
 class NoSync implements SyncEngine {
   @override
   void schedule([Duration delay = Duration.zero]) {}
+  @override
+  SyncStatus get current => const SyncStatus(SyncPhase.idle);
   @override
   Stream<SyncStatus> get status => const Stream.empty();
   @override
@@ -247,7 +251,7 @@ void main() {
     await close(t);
   });
 
-  testWidgets('the route screen lists the stops in a sheet over the map', (t) async {
+  testWidgets('the app opens on the map, with the stops in a sheet over it', (t) async {
     final store = LocalStore(db);
     for (final (i, a) in ['12 King Street', '48 Enmore Road', '7 Australia Street', '101 Wilson Street', '3 Lennox Street', '22 Church Street'].indexed) {
       await store.upsert(Entities.stop, 's$i', {
@@ -255,7 +259,7 @@ void main() {
         'address': {'line1': a, 'locality': 'Newtown', 'region': 'NSW', 'postcode': '2042', 'countryCode': 'AU'},
       });
     }
-    await show(t, const RouteScreen(routeId: 'r'));
+    await show(t, const RouteScreen());
     await settle(t);
     final screen = t.getSize(find.byType(RouteScreen)).height;
     double top() => t.getTopLeft(find.text('Scan label')).dy;
@@ -278,5 +282,62 @@ void main() {
     await settle(t);
     expect(find.text('Or type an address'), findsOneWidget);
     await close(t);
+  });
+
+  testWidgets('routes are in the side menu; picking one shows it and is remembered', (t) async {
+    final store = LocalStore(db);
+    await store.upsert(Entities.route, 'r2', {'name': 'Tuesday run', 'routeDate': '2026-12-29'});
+    await store.upsert(Entities.stop, 's', {'routeId': 'r', 'address': {'line1': '12 King Street', 'countryCode': 'AU'}});
+    await show(t, const RouteScreen());
+    await settle(t);
+    expect(find.text('Tuesday run'), findsOneWidget); // the newest
+    expect(find.text('New route'), findsNothing);
+
+    await t.tap(find.byTooltip('Routes'));
+    await settle(t);
+    expect(find.text('New route'), findsOneWidget);
+    expect(find.text('Settings'), findsOneWidget);
+    await shot(t, '6-menu');
+    await t.tap(find.text('Monday run'));
+    await settle(t);
+    expect(find.text('New route'), findsNothing);
+    expect(find.text('Monday run'), findsOneWidget);
+    expect(find.text('12 King Street'), findsOneWidget);
+    expect(await db.getKv('open_route'), 'r');
+    await close(t);
+
+    await show(t, const RouteScreen()); // the next start
+    await settle(t);
+    expect(find.text('Monday run'), findsOneWidget);
+    await close(t);
+  });
+
+  testWidgets('with no route, adding a stop starts today\'s', (t) async {
+    await LocalStore(db).remove(Entities.route, 'r');
+    await show(t, const RouteScreen());
+    await settle(t);
+    expect(find.textContaining('start today’s route'), findsOneWidget);
+    await shot(t, '7-empty');
+    await t.tap(find.text('Type address'));
+    await settle(t);
+    await t.enterText(find.byType(TextField), 'Blue gate');
+    await settle(t);
+    await t.tap(find.text('Add “Blue gate” as typed'));
+    await settle(t);
+    final route = (await db.select(db.routes).get()).single;
+    expect((await db.select(db.stops).get()).single.routeId, route.id);
+    await close(t);
+  });
+
+  test('today\'s route wins over an older one opened last, unless the driver just picked that', () async {
+    final store = LocalStore(db);
+    await store.upsert(Entities.route, 'old', {'name': 'Old', 'routeDate': '2026-12-27'});
+    final routes = await Queries(db).watchRoutes().first; // r is 2026-12-28
+    String? pick(String? opened, bool picked, String today) => routeToShow(routes, opened: opened, picked: picked, today: today);
+    expect(pick('old', false, '2026-12-28'), 'r');
+    expect(pick('old', true, '2026-12-28'), 'old');
+    expect(pick('old', false, '2026-12-30'), 'old');
+    expect(pick('deleted', true, '2026-12-30'), 'r');
+    expect(routeToShow(const [], opened: 'r', picked: true, today: '2026-12-28'), isNull);
   });
 }
