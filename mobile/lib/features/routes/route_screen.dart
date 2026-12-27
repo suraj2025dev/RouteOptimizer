@@ -23,68 +23,164 @@ final stopTypesProvider = StreamProvider<List<StopTypeRow>>((ref) => ref.watch(q
 
 Color parseColor(String hex) => Color(int.parse('FF${hex.replaceFirst('#', '')}', radix: 16));
 
-class RouteScreen extends ConsumerWidget {
+/// The route on a map, with its stops as a list in a sheet over it. Drag the sheet down for the map, up for the list.
+class RouteScreen extends ConsumerStatefulWidget {
   const RouteScreen({super.key, required this.routeId});
   final String routeId;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<RouteScreen> createState() => _RouteScreenState();
+}
+
+class _RouteScreenState extends ConsumerState<RouteScreen> {
+  final _sheet = DraggableScrollableController();
+
+  @override
+  void dispose() {
+    _sheet.dispose();
+    super.dispose();
+  }
+
+  void _add({required bool typing}) =>
+      Navigator.of(context).push(MaterialPageRoute(builder: (_) => AddStopScreen(routeId: widget.routeId, typing: typing)));
+
+  void _moveSheet(double size) {
+    if (_sheet.isAttached) _sheet.animateTo(size, duration: const Duration(milliseconds: 250), curve: Curves.easeOut);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final routeId = widget.routeId;
     final route = ref.watch(routeProvider(routeId)).value;
     final stops = ref.watch(stopsProvider(routeId));
-    return DefaultTabController(
-      length: 2,
-      child: Scaffold(
-        appBar: AppBar(
-          title: Text(route?.name ?? 'Route'),
-          actions: [
-            IconButton(
-              icon: const Icon(Icons.navigation_outlined),
-              tooltip: 'Start driving',
-              onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => DriveScreen(routeId: routeId))),
-            ),
-            IconButton(
-              icon: const Icon(Icons.inventory_2_outlined),
-              tooltip: 'Find a package',
-              onPressed: () => showPackageFinder(context, routeId),
-            ),
-            if (route != null) RouteMenu(route: route, stops: stops.value ?? const []),
-          ],
-          bottom: const TabBar(tabs: [Tab(icon: Icon(Icons.list), text: 'Stops'), Tab(icon: Icon(Icons.map), text: 'Map')]),
-        ),
-        floatingActionButton: FloatingActionButton.extended(
-          onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => AddStopScreen(routeId: routeId))),
-          icon: const Icon(Icons.add_location_alt),
-          label: const Text('Add stops'),
-        ),
-        body: Column(children: [
-          const SyncBanner(),
-          Expanded(
-            child: stops.when(
-              loading: () => const Center(child: CircularProgressIndicator()),
-              error: (e, _) => Center(child: Text(errorText(e))),
-              data: (list) => route == null
-                  ? const SizedBox.shrink()
-                  : TabBarView(physics: const NeverScrollableScrollPhysics(), children: [
-                      _StopList(route: route, stops: list),
-                      RouteMap(route: route, stops: list, onStopTap: (s) => context.push('/routes/$routeId/stops/${s.id}')),
-                    ]),
-            ),
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(route?.name ?? 'Route'),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.navigation_outlined),
+            tooltip: 'Start driving',
+            onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => DriveScreen(routeId: routeId))),
           ),
-        ]),
+          IconButton(
+            icon: const Icon(Icons.inventory_2_outlined),
+            tooltip: 'Find a package',
+            onPressed: () => showPackageFinder(context, routeId),
+          ),
+          if (route != null) RouteMenu(route: route, stops: stops.value ?? const []),
+        ],
       ),
+      body: Column(children: [
+        const SyncBanner(),
+        Expanded(
+          child: stops.when(
+            loading: () => const Center(child: CircularProgressIndicator()),
+            error: (e, _) => Center(child: Text(errorText(e))),
+            data: (list) => route == null
+                ? const SizedBox.shrink()
+                : LayoutBuilder(builder: (context, box) {
+                    // Pulled down, the sheet still shows its handle and the two add buttons.
+                    final low = ((_sheetTop + MediaQuery.paddingOf(context).bottom) / box.maxHeight).clamp(0.05, 0.9);
+                    final middle = low > 0.45 ? low : 0.45;
+                    return Stack(children: [
+                      RouteMap(
+                        route: route,
+                        stops: list,
+                        bottomInset: box.maxHeight * middle,
+                        onStopTap: (s) => context.push('/routes/$routeId/stops/${s.id}'),
+                        onDrawingChanged: (drawing) => _moveSheet(drawing ? low : middle),
+                      ),
+                      DraggableScrollableSheet(
+                        controller: _sheet,
+                        minChildSize: low,
+                        initialChildSize: middle,
+                        snap: true,
+                        snapSizes: [middle],
+                        maxChildSize: 1,
+                        builder: (context, scroll) => _StopSheet(route: route, stops: list, scroll: scroll, onAdd: _add),
+                      ),
+                    ]);
+                  }),
+          ),
+        ),
+      ]),
     );
   }
 }
 
-class _StopList extends ConsumerWidget {
-  const _StopList({required this.route, required this.stops});
+/// Height of the part of the sheet that never scrolls away: the drag handle and the add buttons.
+const _sheetTop = 84.0;
+
+class _StopSheet extends ConsumerWidget {
+  const _StopSheet({required this.route, required this.stops, required this.scroll, required this.onAdd});
   final RouteRow route;
   final List<StopRow> stops;
+  final ScrollController scroll;
+  final void Function({required bool typing}) onAdd;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final scheme = Theme.of(context).colorScheme;
+    return Material(
+      color: scheme.surface,
+      elevation: 8,
+      clipBehavior: Clip.antiAlias,
+      borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+      child: CustomScrollView(controller: scroll, slivers: [
+        PinnedHeaderSliver(
+          child: ColoredBox(
+            color: scheme.surface,
+            child: SizedBox(
+              height: _sheetTop,
+              child: Column(children: [
+                Container(
+                  margin: const EdgeInsets.symmetric(vertical: 10),
+                  width: 36,
+                  height: 4,
+                  decoration: BoxDecoration(color: scheme.outlineVariant, borderRadius: BorderRadius.circular(2)),
+                ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  child: Row(children: [
+                    Expanded(
+                      child: FilledButton.icon(
+                        style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+                        onPressed: () => onAdd(typing: false),
+                        icon: const Icon(Icons.document_scanner_outlined),
+                        label: const Text('Scan label'),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+                        onPressed: () => onAdd(typing: true),
+                        icon: const Icon(Icons.keyboard_outlined),
+                        label: const Text('Type address'),
+                      ),
+                    ),
+                  ]),
+                ),
+              ]),
+            ),
+          ),
+        ),
+        ..._list(context, ref),
+        SliverToBoxAdapter(child: SizedBox(height: 16 + MediaQuery.paddingOf(context).bottom)),
+      ]),
+    );
+  }
+
+  List<Widget> _list(BuildContext context, WidgetRef ref) {
     if (stops.isEmpty) {
-      return const Center(child: Padding(padding: EdgeInsets.all(32), child: Text('No stops yet. Tap “Add stops” to search an address, drop a pin, scan, dictate or import a file.', textAlign: TextAlign.center)));
+      return const [
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: EdgeInsets.all(32),
+            child: Text('No stops yet. Scan a parcel label or type an address. The ⋮ menu can also import a file or take dictation.', textAlign: TextAlign.center),
+          ),
+        ),
+      ];
     }
     final types = {for (final t in ref.watch(stopTypesProvider).value ?? <StopTypeRow>[]) t.id: t};
     final pos = ref.watch(positionProvider).value;
@@ -103,32 +199,31 @@ class _StopList extends ConsumerWidget {
       breaksAfter.putIfAbsent(b.afterStopId, () => []).add(b);
     }
     final confirm = stops.where((s) => s.needsConfirm).length;
-    return Column(children: [
-      _PlanHeader(route: route, stops: stops, timeline: timeline, confirm: confirm),
-      Expanded(
-        child: ReorderableListView.builder(
-          padding: const EdgeInsets.only(bottom: 96),
-          itemCount: stops.length,
-          onReorderItem: (from, to) async {
-            final list = [...stops];
-            final item = list.removeAt(from);
-            list.insert(to, item);
-            await ref.read(stopActionsProvider).reorder(list);
-            await ref.read(plannerProvider).markManual(route);
-            ref.read(syncEngineProvider).schedule();
-          },
-          itemBuilder: (_, i) => Column(
-            key: ValueKey(stops[i].id),
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (i == 0) for (final b in breaksAfter[null] ?? const <TimelineBreak>[]) _BreakRow(b),
-              StopCard(index: i, stop: stops[i], type: types[stops[i].stopTypeId], routeId: route.id, eta: eta[stops[i].id]),
-              for (final b in breaksAfter[stops[i].id] ?? const <TimelineBreak>[]) _BreakRow(b),
-            ],
-          ),
+    return [
+      SliverToBoxAdapter(child: _PlanHeader(route: route, stops: stops, timeline: timeline, confirm: confirm)),
+      SliverReorderableList(
+        itemCount: stops.length,
+        // A dragged card floats above the sheet, outside its Material.
+        proxyDecorator: (child, _, _) => Material(type: MaterialType.transparency, child: child),
+        onReorderItem: (from, to) async {
+          final list = [...stops];
+          final item = list.removeAt(from);
+          list.insert(to, item);
+          await ref.read(stopActionsProvider).reorder(list);
+          await ref.read(plannerProvider).markManual(route);
+          ref.read(syncEngineProvider).schedule();
+        },
+        itemBuilder: (_, i) => Column(
+          key: ValueKey(stops[i].id),
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (i == 0) for (final b in breaksAfter[null] ?? const <TimelineBreak>[]) _BreakRow(b),
+            StopCard(index: i, stop: stops[i], type: types[stops[i].stopTypeId], routeId: route.id, eta: eta[stops[i].id]),
+            for (final b in breaksAfter[stops[i].id] ?? const <TimelineBreak>[]) _BreakRow(b),
+          ],
         ),
       ),
-    ]);
+    ];
   }
 }
 

@@ -3,6 +3,7 @@ import 'dart:math' show Point;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:maplibre_gl/maplibre_gl.dart';
 import 'package:material_ui/material_ui.dart';
@@ -20,10 +21,16 @@ const zoneColors = ['#8E24AA', '#00897B', '#F4511E', '#3949AB', '#C0CA33', '#6D4
 /// The route's stops on the map, numbered in route order, with its lasso zones. "Draw zone" lets the driver circle a
 /// cluster of pins with a finger; zones are driven in their order when optimising.
 class RouteMap extends ConsumerStatefulWidget {
-  const RouteMap({super.key, required this.route, required this.stops, required this.onStopTap});
+  const RouteMap({super.key, required this.route, required this.stops, required this.onStopTap, this.bottomInset = 0, this.onDrawingChanged});
   final RouteRow route;
   final List<StopRow> stops;
   final void Function(StopRow stop) onStopTap;
+
+  /// Height at the bottom that the stop list covers; the pins are fitted above it.
+  final double bottomInset;
+
+  /// Called when zone drawing starts and ends, so the stop list can make room.
+  final void Function(bool drawing)? onDrawingChanged;
 
   @override
   ConsumerState<RouteMap> createState() => _RouteMapState();
@@ -42,12 +49,43 @@ class _RouteMapState extends ConsumerState<RouteMap> {
   @override
   void didUpdateWidget(covariant RouteMap old) {
     super.didUpdateWidget(old);
-    if (_styleReady) _draw(fit: false);
+    if (!_styleReady || (listEquals(old.stops, widget.stops) && old.route.zones == widget.route.zones)) return;
+    // Show new pins (stops were just added, or a location was set); otherwise leave the map where the driver put it.
+    final before = {for (final s in old.stops) (s.id, s.lat, s.lng)};
+    _draw(fit: widget.stops.any((s) => s.lat != null && !before.contains((s.id, s.lat, s.lng))));
   }
 
+  bool _busy = false, _again = false, _fitNext = false;
+
+  /// One drawing at a time: changes that arrive meanwhile (a scan session adds stops quickly) are drawn once at the
+  /// end, or two overlapping drawings would leave double pins.
   Future<void> _draw({required bool fit}) async {
+    _fitNext |= fit;
+    if (_busy) {
+      _again = true;
+      return;
+    }
+    _busy = true;
+    try {
+      do {
+        _again = false;
+        final fitNow = _fitNext;
+        _fitNext = false;
+        await _drawOnce(fit: fitNow);
+      } while (_again && mounted);
+    } finally {
+      _busy = false;
+    }
+  }
+
+  void _setDrawing(bool on) {
+    setState(() => _drawing = on);
+    widget.onDrawingChanged?.call(on);
+  }
+
+  Future<void> _drawOnce({required bool fit}) async {
     final map = _map;
-    if (map == null) return;
+    if (map == null || !mounted) return;
     final dpr = MediaQuery.devicePixelRatioOf(context);
     await map.clearFills();
     await map.clearSymbols();
@@ -73,8 +111,9 @@ class _RouteMapState extends ConsumerState<RouteMap> {
       final ne = LatLng(lats.reduce((a, b) => a > b ? a : b), lngs.reduce((a, b) => a > b ? a : b));
       if (located.length == 1) {
         await map.moveCamera(CameraUpdate.newLatLngZoom(sw, 15));
+        await map.moveCamera(CameraUpdate.scrollBy(0, widget.bottomInset / 2));
       } else {
-        await map.moveCamera(CameraUpdate.newLatLngBounds(LatLngBounds(southwest: sw, northeast: ne), left: 48, right: 48, top: 48, bottom: 120));
+        await map.moveCamera(CameraUpdate.newLatLngBounds(LatLngBounds(southwest: sw, northeast: ne), left: 48, right: 48, top: 72, bottom: 24 + widget.bottomInset));
       }
     }
   }
@@ -88,10 +127,8 @@ class _RouteMapState extends ConsumerState<RouteMap> {
   Future<void> _finishLasso() async {
     final map = _map;
     final path = List.of(_path);
-    setState(() {
-      _drawing = false;
-      _path.clear();
-    });
+    _path.clear();
+    _setDrawing(false);
     if (map == null || path.length < 8) {
       showSnack(context, 'Draw a loop around the stops.');
       return;
@@ -133,6 +170,9 @@ class _RouteMapState extends ConsumerState<RouteMap> {
         initialCameraPosition: CameraPosition(target: LatLng(c.lat, c.lng), zoom: c.zoom),
         myLocationEnabled: true,
         compassEnabled: true,
+        // Top right, under the compass: the stop list covers the bottom, and the map credits must stay reachable.
+        attributionButtonPosition: AttributionButtonPosition.topRight,
+        attributionButtonMargins: const Point(12, 72),
         scrollGesturesEnabled: !_drawing,
         zoomGesturesEnabled: !_drawing,
         rotateGesturesEnabled: !_drawing,
@@ -162,7 +202,7 @@ class _RouteMapState extends ConsumerState<RouteMap> {
         top: 12,
         child: Wrap(spacing: 8, children: [
           FilledButton.tonalIcon(
-            onPressed: () => setState(() => _drawing = !_drawing),
+            onPressed: () => _setDrawing(!_drawing),
             icon: Icon(_drawing ? Icons.close : Icons.gesture),
             label: Text(_drawing ? 'Cancel' : 'Draw zone'),
           ),
@@ -173,8 +213,8 @@ class _RouteMapState extends ConsumerState<RouteMap> {
       if (_drawing)
         const Positioned(
           left: 12,
-          right: 12,
-          bottom: 100,
+          right: 72,
+          top: 64,
           child: Card(child: Padding(padding: EdgeInsets.all(12), child: Text('Draw a loop around a group of pins with one finger.'))),
         ),
     ]);

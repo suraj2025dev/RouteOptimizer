@@ -6,12 +6,12 @@ import '../../core/address/address.dart';
 import '../../data/db/database.dart';
 import '../../data/local_store.dart';
 import '../../data/queries.dart';
-import '../../data/stop_actions.dart';
 import '../../providers.dart';
 import '../../widgets/common.dart';
 import '../map/pin_drop_screen.dart';
 import '../routes/route_screen.dart';
 import '../routes/routes_screen.dart';
+import 'stop_kind.dart';
 
 /// Everything about one stop. Only the fields the driver changed are saved (and synced), so an edit on another phone
 /// to a different field is kept.
@@ -184,17 +184,6 @@ class _StopEditorScreenState extends ConsumerState<StopEditorScreen> {
     setState(() => _windows = next);
   }
 
-  void _applyType(StopTypeRow? t) {
-    setState(() {
-      _typeId = t?.id;
-      if (t == null) return;
-      final p = StopActions.presetsOf(t);
-      if (p['orderPin'] != null) _orderPin = p['orderPin'] as String;
-      if (p['dwellSeconds'] != null) _c['dwellMinutes']!.text = '${((p['dwellSeconds'] as int) / 60).round()}';
-      if (p['timeWindows'] != null && _windows.isEmpty) _windows = (p['timeWindows'] as List).cast<String>();
-    });
-  }
-
   @override
   Widget build(BuildContext context) {
     if (_orig == null) return const Scaffold(body: Center(child: CircularProgressIndicator()));
@@ -276,15 +265,12 @@ class _StopEditorScreenState extends ConsumerState<StopEditorScreen> {
             Expanded(child: field('postcode', 'Postcode', kb: TextInputType.number)),
           ]),
           section('Stop type and timing'),
-          DropdownButtonFormField<String?>(
-            initialValue: types.any((t) => t.id == _typeId) ? _typeId : null,
-            decoration: const InputDecoration(labelText: 'Stop type'),
-            items: [
-              const DropdownMenuItem<String?>(value: null, child: Text('Delivery (default)')),
-              for (final t in types.where((t) => t.kind != 'delivery'))
-                DropdownMenuItem<String?>(value: t.id, child: Row(children: [CircleAvatar(radius: 6, backgroundColor: parseColor(t.color)), const SizedBox(width: 8), Text(t.name)])),
-            ],
-            onChanged: (id) => _applyType(types.where((t) => t.id == id).firstOrNull),
+          StopKindPicker(
+            pickup: types.any((t) => t.id == _typeId && t.kind == StopKind.pickup),
+            onChanged: (pickup) {
+              final type = typeOfKind(types, pickup ? StopKind.pickup : StopKind.delivery);
+              if (type != null) setState(() => _typeId = type.id);
+            },
           ),
           const SizedBox(height: 12),
           SegmentedButton<String>(

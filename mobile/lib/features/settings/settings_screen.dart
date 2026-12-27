@@ -91,12 +91,6 @@ class SettingsScreen extends ConsumerWidget {
             onSelectionChanged: (s) => runGuarded(context, () => session.updateProfile(themeMode: s.first)),
           ),
         ),
-        ListTile(
-          leading: const Icon(Icons.label_outline),
-          title: const Text('Stop types'),
-          subtitle: const Text('Colours and presets for kinds of stops'),
-          onTap: () => context.push('/stop-types'),
-        ),
         const Divider(),
         ListTile(
           leading: Icon(online ? Icons.cloud_done_outlined : Icons.cloud_off),

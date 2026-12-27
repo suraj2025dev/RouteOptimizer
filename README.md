@@ -5,7 +5,7 @@ Built in four milestones from `spoke_route_planner_ai_agent_skills.md`. Countrie
 
 | Milestone | Scope | Status |
 |---|---|---|
-| 1 Foundation | Sign-in, offline sync, automatic light/dark theme, routes, stops, stop types, Package Finder, address search, map pin drop | done |
+| 1 Foundation | Sign-in, offline sync, automatic light/dark theme, routes, stops, Delivery and Pickup stops, Package Finder, address search, map pin drop | done |
 | 2 Planning | Voice, camera and file import, route optimiser, time windows, breaks, lasso zones | done |
 | 3 On the road | Navigation and hand-off to Google Maps/Waze, delivered/failed with proof, driver-to-driver transfer, 10-stop free plan and Google Play subscriptions | done |
 | 4 Release | Emulator tests, signed release bundle, Google Play checklist | done in code; Play Console steps are yours |
@@ -140,7 +140,8 @@ and vibrates when the connection drops or comes back.
 - **Reverse**, **duplicate a route**, and **carry over** unfinished stops to another day (route ⋮ menu).
 - **Zones**: draw around stops on the map with a finger (lasso), name and order them.
 - **Import**: CSV (read on the phone), Excel and PDF tables (read by the server, nothing kept), or a photo of a printed list. Columns are guessed from the header, can be changed, and the matching is remembered for files with the same columns.
-- **Scan a parcel label** (add-stop screen): reads the address, name, phone and tracking number on the phone, then searches the address.
+- **Route screen**: the map, with the stops as a list in a sheet over it. Drag the sheet down for the map, up for the whole list.
+- **Add stops**: **Scan label** opens a live camera that reads the address, name, phone and tracking number on the phone and searches the address; tap the match and the camera is ready for the next parcel. **Type address** does the same from the keyboard. Each stop is added as a **Delivery**; switch it to **Pickup** right after adding it, or later in the stop itself.
 - **Dictate**: one recording for many addresses, with "next" between them. Recorded offline too; sent for text when there is signal. The driver checks the list before the stops are added. Recordings stay on the route and play back on any of the driver's phones.
 
 ## Milestone 3: on the road
@@ -168,7 +169,7 @@ and vibrates when the connection drops or comes back.
 
 
 - The map needs a connection the first time an area is viewed (MapLibre caches what was seen). Downloadable offline map packs come with navigation in milestone 3.
-- Search needs a connection. Offline, the driver can type an address (saved without a position) or drop a pin on cached map.
+- Search needs a connection. Offline, the driver can type an address (saved without a position) and set its location on the cached map from the stop itself.
 - Nepal: few houses are numbered in OpenStreetMap, so most searches match a street or area. Those stops are marked **Confirm location** and the driver sets the pin.
 - Accounts: e-mail confirmation is asked but not required yet; it becomes required for the free trial in milestone 3. Account deletion arrives with the store work in milestone 4.
 

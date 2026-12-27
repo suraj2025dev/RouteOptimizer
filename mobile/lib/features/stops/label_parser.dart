@@ -1,11 +1,23 @@
 /// What a parcel label photo gives: the address text to search for, plus the recipient's name, phone and the
 /// parcel's reference when they can be told apart. Pure logic; tested in test/label_parser_test.dart.
 class LabelInfo {
-  const LabelInfo({required this.addressText, this.name, this.phone, this.reference});
-  final String addressText;
+  const LabelInfo({required this.addressLines, this.name, this.phone, this.reference});
+  final List<String> addressLines;
   final String? name;
   final String? phone;
   final String? reference;
+
+  String get addressText => addressLines.join(', ');
+
+  /// What to search for, best first: the whole address, then without its last or first line. One stray line (a building
+  /// name, a delivery note) is enough for the full text to find nothing.
+  List<String> get searches => {
+        addressText,
+        if (addressLines.length > 1) ...[
+          addressLines.sublist(0, addressLines.length - 1).join(', '),
+          addressLines.sublist(1).join(', '),
+        ],
+      }.toList();
 
   Map<String, Object?> get stopFields => {
         'recipientName': ?name,
@@ -79,6 +91,6 @@ class LabelParser {
       if (candidate.split(' ').length <= 5) name = candidate;
     }
     final addressLines = firstAddr >= 0 ? kept.sublist(firstAddr).take(4) : kept.take(3);
-    return LabelInfo(addressText: addressLines.join(', '), name: name, phone: phone, reference: reference);
+    return LabelInfo(addressLines: addressLines.toList(), name: name, phone: phone, reference: reference);
   }
 }
