@@ -56,8 +56,8 @@ class Timeline {
   int get lateCount => entries.where((e) => e.status == EtaStatus.late).length;
 }
 
-/// Works out arrival times on the phone, offline, from the saved road legs. When the driver reorders by hand, a leg whose
-/// "from" stop changed is estimated from the straight-line distance (and marked ~). Runs the same rules as the server:
+/// Works out arrival times on the phone, offline, from the saved road legs. A leg whose "from" stop
+/// changed (a stop was added, deleted or finished) is estimated from the straight-line distance (and marked ~). Runs the same rules as the server:
 /// wait for a window to open, late after it closes, breaks after the stop the optimiser chose (or as soon as their window
 /// opens).
 class TimelineCalculator {

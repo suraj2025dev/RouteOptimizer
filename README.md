@@ -137,7 +137,8 @@ and vibrates when the connection drops or comes back.
 ## Milestone 2: planning
 
 - **Optimise** (route screen): best order from the start (GPS or a fixed depot) to an open end, back to start, or a chosen address. Respects arrival windows (several per stop), First / ASAP / Last pins, breaks (length and a time range), dwell time per stop, and lasso **zones** done in order. Late stops are flagged; each stop shows its ETA. Up to 500 stops.
-- **Reverse**, **duplicate a route**, and **carry over** unfinished stops to another day (route ⋮ menu).
+- The optimiser sets the order of the stops; there is no ordering by hand. New stops wait at the end, marked **Not optimised**, until the next Optimise.
+- **Duplicate a route** and **carry over** unfinished stops to another day (route ⋮ menu).
 - **Zones**: draw around stops on the map with a finger (lasso), name and order them.
 - **Import**: CSV (read on the phone), Excel and PDF tables (read by the server, nothing kept), or a photo of a printed list. Columns are guessed from the header, can be changed, and the matching is remembered for files with the same columns.
 - **Main screen**: the app opens on the map of the current route (the one opened last, or today's), with the stops as a list in a sheet over it. Drag the sheet down for the map, up for the whole list. The **side menu** (top left) has the other routes, New route, Receive stops and Settings. With no route yet, adding the first stop starts today's.

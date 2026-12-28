@@ -133,7 +133,7 @@ void main() {
     reader = FakeReader();
     geocoder = FakeGeocoder();
     final store = LocalStore(db);
-    await store.upsert(Entities.route, 'r', {'name': 'Monday run', 'routeDate': '2026-12-28'});
+    await store.upsert(Entities.route, 'r', {'name': 'Monday run', 'routeDate': '2020-01-06'});
     // The built-in types come from the server.
     final now = DateTime.now();
     await store.applyFields(Entities.stopType, 'd', {'name': 'Delivery', 'kind': 'delivery', 'builtIn': true, 'color': '#1E88E5', 'sortOrder': 0}, now, version: 1);
@@ -265,6 +265,8 @@ void main() {
     double top() => t.getTopLeft(find.text('Scan label')).dy;
     expect(find.text('12 King Street'), findsOneWidget);
     expect(top(), inInclusiveRange(screen * 0.5, screen * 0.7));
+    expect(find.text('Not optimised'), findsOneWidget);
+    expect(find.byIcon(Icons.drag_handle), findsNothing, reason: 'only the optimiser orders stops');
     await shot(t, '1-map');
 
     await t.fling(find.text('12 King Street'), const Offset(0, -500), 2000);
@@ -284,9 +286,23 @@ void main() {
     await close(t);
   });
 
+  testWidgets('a stop added after optimising shows the route needs it again', (t) async {
+    final store = LocalStore(db);
+    await store.upsert(Entities.route, 'r', {'orderMode': 'optimized'});
+    Map<String, Object?> stop(int i) => {'routeId': 'r', 'sequence': i, 'lat': -33.89, 'lng': 151.17, 'locationStatus': 'exact', 'address': {'line1': 'Stop $i', 'countryCode': 'AU'}};
+    await store.upsert(Entities.stop, 'a', {...stop(0), 'legSeconds': 60, 'legMeters': 500, 'legFrom': 'start'});
+    await show(t, const RouteScreen());
+    await settle(t);
+    expect(find.text('Optimised'), findsOneWidget);
+    await store.upsert(Entities.stop, 'b', stop(1));
+    await settle(t);
+    expect(find.text('Not optimised'), findsOneWidget);
+    await close(t);
+  });
+
   testWidgets('routes are in the side menu; picking one shows it and is remembered', (t) async {
     final store = LocalStore(db);
-    await store.upsert(Entities.route, 'r2', {'name': 'Tuesday run', 'routeDate': '2026-12-29'});
+    await store.upsert(Entities.route, 'r2', {'name': 'Tuesday run', 'routeDate': '2020-01-07'});
     await store.upsert(Entities.stop, 's', {'routeId': 'r', 'address': {'line1': '12 King Street', 'countryCode': 'AU'}});
     await show(t, const RouteScreen());
     await settle(t);
@@ -331,13 +347,13 @@ void main() {
 
   test('today\'s route wins over an older one opened last, unless the driver just picked that', () async {
     final store = LocalStore(db);
-    await store.upsert(Entities.route, 'old', {'name': 'Old', 'routeDate': '2026-12-27'});
-    final routes = await Queries(db).watchRoutes().first; // r is 2026-12-28
+    await store.upsert(Entities.route, 'old', {'name': 'Old', 'routeDate': '2020-01-05'});
+    final routes = await Queries(db).watchRoutes().first; // r is 2020-01-06
     String? pick(String? opened, bool picked, String today) => routeToShow(routes, opened: opened, picked: picked, today: today);
-    expect(pick('old', false, '2026-12-28'), 'r');
-    expect(pick('old', true, '2026-12-28'), 'old');
-    expect(pick('old', false, '2026-12-30'), 'old');
-    expect(pick('deleted', true, '2026-12-30'), 'r');
-    expect(routeToShow(const [], opened: 'r', picked: true, today: '2026-12-28'), isNull);
+    expect(pick('old', false, '2020-01-06'), 'r');
+    expect(pick('old', true, '2020-01-06'), 'old');
+    expect(pick('old', false, '2020-01-08'), 'old');
+    expect(pick('deleted', true, '2020-01-08'), 'r');
+    expect(routeToShow(const [], opened: 'r', picked: true, today: '2020-01-06'), isNull);
   });
 }

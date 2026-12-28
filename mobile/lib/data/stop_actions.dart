@@ -94,11 +94,4 @@ class StopActions {
     }
     return id;
   }
-
-  /// Writes the new order of a route's stops (only the ones that moved are uploaded).
-  Future<void> reorder(List<StopRow> ordered) async {
-    for (var i = 0; i < ordered.length; i++) {
-      if (ordered[i].sequence != i) await store.upsert(Entities.stop, ordered[i].id, {'sequence': i});
-    }
-  }
 }
