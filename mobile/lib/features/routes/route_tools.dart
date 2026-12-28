@@ -10,10 +10,9 @@ import '../voice/dictate_screen.dart';
 import '../transfer/transfer_screens.dart';
 import 'current_route.dart';
 import 'plan_sheet.dart';
-import 'planning.dart';
 import 'routes_screen.dart';
 
-/// The ⋮ menu on a route: plan settings, reverse, copy, carry over, import.
+/// The ⋮ menu on a route: plan settings, copy, carry over, import.
 class RouteMenu extends ConsumerWidget {
   const RouteMenu({super.key, required this.route, required this.stops});
   final RouteRow route;
@@ -47,9 +46,6 @@ class RouteMenu extends ConsumerWidget {
           switch (v) {
             case 'plan':
               await showPlanSheet(context, route);
-            case 'reverse':
-              await ref.read(plannerProvider).reverse(route, stops);
-              if (context.mounted) showSnack(context, 'Route reversed. Times are estimates (~) until you optimise again.');
             case 'copy':
               await _copy(context, ref, unfinished: false);
             case 'carry':
@@ -64,7 +60,6 @@ class RouteMenu extends ConsumerWidget {
         },
         itemBuilder: (_) => const [
           PopupMenuItem(value: 'plan', child: ListTile(leading: Icon(Icons.tune), title: Text('Start, end and breaks'))),
-          PopupMenuItem(value: 'reverse', child: ListTile(leading: Icon(Icons.swap_vert), title: Text('Reverse order'))),
           PopupMenuItem(value: 'send', child: ListTile(leading: Icon(Icons.qr_code_2), title: Text('Send stops to another driver'))),
           PopupMenuItem(value: 'dictate', child: ListTile(leading: Icon(Icons.mic_none), title: Text('Dictate stops and recordings'))),
           PopupMenuItem(value: 'import', child: ListTile(leading: Icon(Icons.upload_file), title: Text('Import a file or photo'))),

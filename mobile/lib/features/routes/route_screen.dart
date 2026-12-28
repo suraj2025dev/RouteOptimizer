@@ -260,18 +260,8 @@ class _StopSheet extends ConsumerWidget {
     final confirm = stops.where((s) => s.needsConfirm).length;
     return [
       SliverToBoxAdapter(child: _PlanHeader(route: route, stops: stops, timeline: timeline, confirm: confirm)),
-      SliverReorderableList(
+      SliverList.builder(
         itemCount: stops.length,
-        // A dragged card floats above the sheet, outside its Material.
-        proxyDecorator: (child, _, _) => Material(type: MaterialType.transparency, child: child),
-        onReorderItem: (from, to) async {
-          final list = [...stops];
-          final item = list.removeAt(from);
-          list.insert(to, item);
-          await ref.read(stopActionsProvider).reorder(list);
-          await ref.read(plannerProvider).markManual(route);
-          ref.read(syncEngineProvider).schedule();
-        },
         itemBuilder: (_, i) => Column(
           key: ValueKey(stops[i].id),
           mainAxisSize: MainAxisSize.min,
@@ -322,7 +312,8 @@ class _PlanHeaderState extends ConsumerState<_PlanHeader> {
   Widget build(BuildContext context) {
     final t = widget.timeline;
     final theme = Theme.of(context);
-    final optimized = widget.route.orderMode == 'optimized';
+    // A stop added since the last run has no road leg yet: it waits at the end until the next one.
+    final optimized = widget.route.orderMode == 'optimized' && widget.stops.every((s) => s.status != 'pending' || !s.hasLocation || s.legSeconds != null);
     final km = (t.totalMeters / 1000).toStringAsFixed(t.totalMeters < 10000 ? 1 : 0);
     final approx = t.anyEstimated ? '~' : '';
     return Card(
@@ -331,12 +322,16 @@ class _PlanHeaderState extends ConsumerState<_PlanHeader> {
         padding: const EdgeInsets.all(12),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
-            Chip(
-              avatar: Icon(optimized ? Icons.auto_awesome : Icons.pan_tool_alt_outlined, size: 16),
-              label: Text(optimized ? 'Optimised' : 'Manual order'),
-              visualDensity: VisualDensity.compact,
+            Expanded(
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: Chip(
+                  avatar: Icon(optimized ? Icons.auto_awesome : Icons.schedule, size: 16),
+                  label: Text(optimized ? 'Optimised' : 'Not optimised', overflow: TextOverflow.ellipsis),
+                  visualDensity: VisualDensity.compact,
+                ),
+              ),
             ),
-            const Spacer(),
             IconButton(tooltip: 'Plan settings', icon: const Icon(Icons.tune), onPressed: () => showPlanSheet(context, widget.route)),
             FilledButton.icon(
               onPressed: _busy ? null : _optimize,
@@ -426,7 +421,7 @@ class StopCard extends StatelessWidget {
       child: InkWell(
         onTap: () => context.push('/routes/$routeId/stops/${stop.id}'),
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(12, 10, 4, 10),
+          padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
           child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
             CircleAvatar(radius: 16, backgroundColor: color, child: Text('${index + 1}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold))),
             const SizedBox(width: 12),
@@ -438,7 +433,6 @@ class StopCard extends StatelessWidget {
                 if (chips.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 6), child: Wrap(spacing: 6, runSpacing: 4, children: chips)),
               ]),
             ),
-            ReorderableDragStartListener(index: index, child: const Padding(padding: EdgeInsets.all(8), child: Icon(Icons.drag_handle))),
           ]),
         ),
       ),

@@ -122,25 +122,6 @@ class Planner {
     final changed = {for (final e in f.entries) if (cur[e.key] != e.value) e.key: e.value};
     if (changed.isNotEmpty) await _store.upsert(Entities.stop, s.id, changed);
   }
-
-  /// One-tap reversal: the pending stops run backwards. Saved legs no longer match, so ETAs become estimates (~)
-  /// until the next optimisation.
-  Future<void> reverse(RouteRow route, List<StopRow> stops) async {
-    final done = stops.where((s) => s.status != 'pending').toList();
-    final pending = stops.where((s) => s.status == 'pending').toList().reversed.toList();
-    var seq = 0;
-    await ref.read(databaseProvider).transaction(() async {
-      for (final s in [...done, ...pending]) {
-        await _setIfChanged(s, {'sequence': seq++});
-      }
-      await _store.upsert(Entities.route, route.id, {'orderMode': 'manual'});
-    });
-    ref.read(syncEngineProvider).schedule();
-  }
-
-  Future<void> markManual(RouteRow route) async {
-    if (route.orderMode != 'manual') await _store.upsert(Entities.route, route.id, {'orderMode': 'manual'});
-  }
 }
 
 final plannerProvider = Provider((ref) => Planner(ref));
