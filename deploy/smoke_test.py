@@ -82,6 +82,9 @@ s, b = call("PATCH", "/v1/me", {"countryCode": "US"}, tok); check("unsupported c
 s, b = call("POST", "/v1/me/confirm-email", {"code": "000000"}, tok); check("wrong confirmation code refused", s == 400, b)
 
 s, b = call("POST", "/v1/auth/refresh", {"refreshToken": refresh}); check("refresh rotates", s == 200 and b["refreshToken"] != refresh, b)
+lost_refresh = b["refreshToken"]
+s, b = call("POST", "/v1/auth/refresh", {"refreshToken": refresh}); check("refresh retried after a lost answer", s == 200 and b["refreshToken"] != lost_refresh, b)
+s, b = call("POST", "/v1/auth/refresh", {"refreshToken": b["refreshToken"]}); check("refresh again", s == 200, b)
 new_refresh = b["refreshToken"]
 s, b = call("POST", "/v1/auth/refresh", {"refreshToken": refresh}); check("re-used refresh token refused", s == 401, b)
 s, b = call("POST", "/v1/auth/refresh", {"refreshToken": new_refresh}); check("re-use revoked the whole sign-in", s == 401, b)

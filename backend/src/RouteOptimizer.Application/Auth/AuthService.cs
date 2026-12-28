@@ -70,8 +70,11 @@ public sealed class AuthService(IAppDb db, IPasswordHasher hasher, IAccessTokenI
     }
 
     /// <summary>
-    /// Exchanges a refresh token for a new pair (rotation). Presenting a token that was already exchanged means it
-    /// leaked, so every token of that sign-in is revoked.
+    /// Exchanges a refresh token for a new pair (rotation). Presenting a token that was already exchanged normally
+    /// means it leaked, so every token of that sign-in is revoked. The exception is a phone that lost signal before the
+    /// answer arrived: it still holds the old token, and nobody has used the new one. It gets another pair and the lost
+    /// one is retired. There is no time limit, because the signal can be gone for hours. A thief who does this first is
+    /// still caught: the phone then presents the retired token, and that revokes everything.
     /// </summary>
     public async Task<AuthResult> RefreshAsync(RefreshRequest req, CancellationToken ct)
     {
@@ -80,7 +83,10 @@ public sealed class AuthService(IAppDb db, IPasswordHasher hasher, IAccessTokenI
             ?? throw AppError.Unauthorized("invalid_refresh", "Please sign in again.");
         var now = clock.Now;
 
-        if (token.ReplacedById is not null || token.RevokedAt is not null)
+        var lost = token.RevokedAt is null && token.ReplacedById is Guid next
+            ? await db.RefreshTokens.FirstOrDefaultAsync(t => t.Id == next && t.RevokedAt == null && t.ReplacedById == null, ct)
+            : null;
+        if (lost is null && (token.ReplacedById is not null || token.RevokedAt is not null))
         {
             if (token.ReplacedById is not null)
             {
@@ -92,7 +98,7 @@ public sealed class AuthService(IAppDb db, IPasswordHasher hasher, IAccessTokenI
         if (token.ExpiresAt <= now) throw AppError.Unauthorized("invalid_refresh", "Please sign in again.");
 
         var user = await db.Users.FirstAsync(u => u.Id == token.UserId, ct);
-        var result = await IssueAsync(user, token.DeviceName, token.FamilyId, ct, replacing: token);
+        var result = await IssueAsync(user, token.DeviceName, token.FamilyId, ct, replacing: token, lost: lost);
         return result;
     }
 
@@ -228,7 +234,7 @@ public sealed class AuthService(IAppDb db, IPasswordHasher hasher, IAccessTokenI
         CreatedAt = now, ExpiresAt = now + CodeLifetime,
     };
 
-    private async Task<AuthResult> IssueAsync(User user, string? deviceName, Guid familyId, CancellationToken ct, RefreshToken? replacing = null)
+    private async Task<AuthResult> IssueAsync(User user, string? deviceName, Guid familyId, CancellationToken ct, RefreshToken? replacing = null, RefreshToken? lost = null)
     {
         var now = clock.Now;
         var raw = Secrets.NewToken();
@@ -240,6 +246,7 @@ public sealed class AuthService(IAppDb db, IPasswordHasher hasher, IAccessTokenI
         };
         db.RefreshTokens.Add(rt);
         if (replacing is not null) replacing.ReplacedById = rt.Id;
+        if (lost is not null) (lost.RevokedAt, lost.ReplacedById) = (now, rt.Id);
         await db.SaveChangesAsync(ct);
         if (replacing is null) await EnforceDeviceLimitAsync(user.Id, familyId, ct);
         var (access, expiresIn) = tokens.Issue(user);

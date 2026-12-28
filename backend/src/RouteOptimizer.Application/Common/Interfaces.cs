@@ -30,6 +30,9 @@ public interface IAppDb
     /// phone that pulls "after version N" can never miss a row committed late with a smaller version.
     /// </summary>
     Task<T> InUserWriteAsync<T>(Guid userId, Func<Task<T>> work, CancellationToken ct = default);
+
+    /// <summary>Runs <paramref name="work"/> so that all its queries see the database as it was at the first one.</summary>
+    Task<T> InSnapshotAsync<T>(Func<Task<T>> work, CancellationToken ct = default);
 }
 
 public interface IClock

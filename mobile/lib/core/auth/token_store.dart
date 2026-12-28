@@ -49,7 +49,12 @@ class TokenStore {
   String? refreshToken;
   Profile? profile;
 
+  /// Who was signed in last. Kept after [clear], because the phone's database may still hold that driver's changes
+  /// that were never uploaded, and only that driver may have them back.
+  String? lastDriverId;
+
   Future<void> load() async {
+    lastDriverId = await _storage.read(key: 'last_driver');
     refreshToken = await _storage.read(key: 'refresh_token');
     final p = await _storage.read(key: 'profile');
     profile = p == null ? null : Profile.fromJson(jsonDecode(p) as Map<String, dynamic>);
@@ -70,9 +75,11 @@ class TokenStore {
   }
 
   Future<void> clear() async {
+    lastDriverId = profile?.id ?? lastDriverId;
     accessToken = null;
     refreshToken = null;
     profile = null;
+    await _storage.write(key: 'last_driver', value: lastDriverId);
     await _storage.delete(key: 'refresh_token');
     await _storage.delete(key: 'profile');
   }

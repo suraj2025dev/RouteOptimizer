@@ -25,7 +25,10 @@ class MemoryTokenStore extends TokenStore {
   }
 
   @override
-  Future<void> clear() async => accessToken = refreshToken = null;
+  Future<void> clear() async {
+    lastDriverId = profile?.id ?? lastDriverId;
+    accessToken = refreshToken = profile = null;
+  }
 }
 
 /// A phone: its own database, tokens and sync engine. [online] false makes every request fail like no signal.

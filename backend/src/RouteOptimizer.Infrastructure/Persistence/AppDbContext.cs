@@ -1,5 +1,6 @@
 namespace RouteOptimizer.Infrastructure.Persistence;
 
+using System.Data;
 using System.Text;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata;
@@ -117,6 +118,18 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
             await Database.ExecuteSqlRawAsync("SELECT pg_advisory_xact_lock(hashtextextended({0}, 0))", [userId.ToString()], ct);
             var result = await work();
             await SaveChangesAsync(ct);
+            await tx.CommitAsync(ct);
+            return result;
+        });
+    }
+
+    public async Task<T> InSnapshotAsync<T>(Func<Task<T>> work, CancellationToken ct = default)
+    {
+        var strategy = Database.CreateExecutionStrategy();
+        return await strategy.ExecuteAsync(async () =>
+        {
+            await using var tx = await Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, ct);
+            var result = await work();
             await tx.CommitAsync(ct);
             return result;
         });

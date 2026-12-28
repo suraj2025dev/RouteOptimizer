@@ -131,6 +131,8 @@ Every change on the phone is written to its local database at once and queued. T
 downloads every row changed after its cursor (one server-wide version number orders all changes). Changes are field patches,
 so two phones editing different fields of a stop both win; for the same field the later upload wins; a delete always wins.
 A download never undoes an edit that is still queued. Refused changes are listed (banner) with Retry and Discard.
+If the server ends a sign-in, queued changes stay on the phone and upload when the same driver signs in again; a different
+driver signing in clears them.
 Sync runs on every change (after 2 s), every minute, on app start and resume, and when the network returns; the phone beeps
 and vibrates when the connection drops or comes back.
 
