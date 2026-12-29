@@ -62,8 +62,9 @@ class SessionNotifier extends Notifier<Profile?> {
   }
 
   Future<void> _started(Map<String, dynamic> res) async {
-    // A different account must never see the previous driver's data.
-    final previous = _tokens.profile?.id;
+    // A different account must never see the previous driver's data. The same driver keeps it: after the server ended
+    // the sign-in, it can include deliveries that were never uploaded.
+    final previous = _tokens.profile?.id ?? _tokens.lastDriverId;
     final next = (res['profile'] as Map<String, dynamic>)['id'] as String;
     if (previous != next) await ref.read(databaseProvider).wipe();
     await _tokens.saveSession(res);

@@ -7,11 +7,31 @@ using RouteOptimizer.Domain.Addresses;
 
 internal static partial class FieldReaders
 {
+    /// <summary>
+    /// The text of a JSON string without characters that cannot be stored: NUL (PostgreSQL refuses it) and half of a
+    /// surrogate pair, such as an emoji cut in two (.NET refuses to read it). They are dropped rather than refused,
+    /// because the driver cannot see them, and an error here would fail the whole upload on every retry.
+    /// </summary>
+    private static string Text(JsonElement v)
+    {
+        string s;
+        try
+        {
+            s = v.GetString()!;
+        }
+        catch (InvalidOperationException)
+        {
+            var repaired = EscapeRe().Replace(v.GetRawText(), m => m.Groups["half"].Success ? "" : m.Value);
+            s = JsonSerializer.Deserialize<string>(repaired)!;
+        }
+        return s.Replace("\0", "");
+    }
+
     public static string Str(JsonElement v, string field, int max, bool required = false)
     {
         if (v.ValueKind == JsonValueKind.Null && !required) return "";
         if (v.ValueKind != JsonValueKind.String) throw Bad(field, "must be text");
-        var s = v.GetString()!.Trim();
+        var s = Text(v).Trim();
         if (required && s.Length == 0) throw Bad(field, "is required");
         if (s.Length > max) throw Bad(field, $"must be at most {max} characters");
         return s;
@@ -26,8 +46,8 @@ internal static partial class FieldReaders
 
     public static string OneOf(JsonElement v, string field, string[] allowed)
     {
-        if (v.ValueKind != JsonValueKind.String || !allowed.Contains(v.GetString())) throw Bad(field, $"must be one of: {string.Join(", ", allowed.Where(a => a.Length > 0))}");
-        return v.GetString()!;
+        if (v.ValueKind != JsonValueKind.String || !allowed.Contains(Text(v))) throw Bad(field, $"must be one of: {string.Join(", ", allowed.Where(a => a.Length > 0))}");
+        return Text(v);
     }
 
     public static int Int(JsonElement v, string field, int min, int max)
@@ -48,7 +68,7 @@ internal static partial class FieldReaders
 
     public static Guid Id(JsonElement v, string field)
     {
-        if (v.ValueKind != JsonValueKind.String || !Guid.TryParse(v.GetString(), out var g)) throw Bad(field, "must be an id");
+        if (v.ValueKind != JsonValueKind.String || !Guid.TryParse(Text(v), out var g)) throw Bad(field, "must be an id");
         return g;
     }
 
@@ -56,7 +76,7 @@ internal static partial class FieldReaders
 
     public static DateOnly Date(JsonElement v, string field)
     {
-        if (v.ValueKind != JsonValueKind.String || !DateOnly.TryParseExact(v.GetString(), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var d))
+        if (v.ValueKind != JsonValueKind.String || !DateOnly.TryParseExact(Text(v), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var d))
             throw Bad(field, "must be a date like 2026-12-31");
         return d;
     }
@@ -64,14 +84,14 @@ internal static partial class FieldReaders
     public static string? Time(JsonElement v, string field)
     {
         if (v.ValueKind == JsonValueKind.Null) return null;
-        if (v.ValueKind != JsonValueKind.String || !TimeRe().IsMatch(v.GetString()!)) throw Bad(field, "must be a time like 09:30");
-        return v.GetString();
+        if (v.ValueKind != JsonValueKind.String || !TimeRe().IsMatch(Text(v))) throw Bad(field, "must be a time like 09:30");
+        return Text(v);
     }
 
     public static string Color(JsonElement v, string field)
     {
-        if (v.ValueKind != JsonValueKind.String || !ColorRe().IsMatch(v.GetString()!)) throw Bad(field, "must be a colour like #1E88E5");
-        return v.GetString()!.ToUpperInvariant();
+        if (v.ValueKind != JsonValueKind.String || !ColorRe().IsMatch(Text(v))) throw Bad(field, "must be a colour like #1E88E5");
+        return Text(v).ToUpperInvariant();
     }
 
     /// <summary>Arrival windows "HH:mm-HH:mm", start before end, at most 4, no overlaps.</summary>
@@ -82,7 +102,7 @@ internal static partial class FieldReaders
         var list = new List<(string Start, string End)>();
         foreach (var e in v.EnumerateArray())
         {
-            var m = e.ValueKind == JsonValueKind.String ? WindowRe().Match(e.GetString()!) : Match.Empty;
+            var m = e.ValueKind == JsonValueKind.String ? WindowRe().Match(Text(e)) : Match.Empty;
             if (!m.Success) throw Bad(field, "each window must look like 09:00-11:00");
             var (s, en) = (m.Groups[1].Value, m.Groups[2].Value);
             if (string.CompareOrdinal(s, en) >= 0) throw Bad(field, "a window must end after it starts");
@@ -126,7 +146,7 @@ internal static partial class FieldReaders
     public static DateTimeOffset? Timestamp(JsonElement v, string field)
     {
         if (v.ValueKind == JsonValueKind.Null) return null;
-        if (v.ValueKind != JsonValueKind.String || !DateTimeOffset.TryParse(v.GetString(), CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var t))
+        if (v.ValueKind != JsonValueKind.String || !DateTimeOffset.TryParse(Text(v), CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var t))
             throw Bad(field, "must be a timestamp");
         return t.ToUniversalTime();
     }
@@ -199,6 +219,8 @@ internal static partial class FieldReaders
 
     public static FieldError Bad(string field, string what) => new("invalid_field", $"{field} {what}.");
 
+    // Tried in this order: a whole surrogate pair, half of one, any other escape (so an escaped backslash is skipped).
+    [GeneratedRegex(@"\\u[dD][89abAB][0-9a-fA-F]{2}\\u[dD][c-fC-F][0-9a-fA-F]{2}|(?<half>\\u[dD][89a-fA-F][0-9a-fA-F]{2})|\\.")] private static partial Regex EscapeRe();
     [GeneratedRegex(@"^([01]\d|2[0-3]):[0-5]\d$")] private static partial Regex TimeRe();
     [GeneratedRegex(@"^#[0-9A-Fa-f]{6}$")] private static partial Regex ColorRe();
     [GeneratedRegex(@"^((?:[01]\d|2[0-3]):[0-5]\d)-((?:[01]\d|2[0-3]):[0-5]\d|24:00)$")] private static partial Regex WindowRe();

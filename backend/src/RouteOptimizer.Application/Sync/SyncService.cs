@@ -76,11 +76,17 @@ public sealed class SyncService(IAppDb db, IClock clock, RouteOptimizer.Applicat
     public async Task<PullResponse> PullAsync(Guid userId, long since, int limit, CancellationToken ct)
     {
         limit = Math.Clamp(limit, 1, MaxPullPage);
-        var types = await db.StopTypes.AsNoTracking().Where(x => x.UserId == userId && x.Version > since).OrderBy(x => x.Version).Take(limit + 1).ToListAsync(ct);
-        var routes = await db.Routes.AsNoTracking().Where(x => x.UserId == userId && x.Version > since).OrderBy(x => x.Version).Take(limit + 1).ToListAsync(ct);
-        var stops = await db.Stops.AsNoTracking().Where(x => x.UserId == userId && x.Version > since).OrderBy(x => x.Version).Take(limit + 1).ToListAsync(ct);
-        var templates = await db.ImportTemplates.AsNoTracking().Where(x => x.UserId == userId && x.Version > since).OrderBy(x => x.Version).Take(limit + 1).ToListAsync(ct);
-        var clips = await db.VoiceClips.AsNoTracking().Where(x => x.UserId == userId && x.Version > since).OrderBy(x => x.Version).Take(limit + 1).ToListAsync(ct);
+        // One snapshot for all five queries. Without it, an upload committed between two of them could put its stops on
+        // this page but not its route, and the cursor would then move past the route for good.
+        var (types, routes, stops, templates, clips) = await db.InSnapshotAsync(async () =>
+        {
+            var t = await db.StopTypes.AsNoTracking().Where(x => x.UserId == userId && x.Version > since).OrderBy(x => x.Version).Take(limit + 1).ToListAsync(ct);
+            var r = await db.Routes.AsNoTracking().Where(x => x.UserId == userId && x.Version > since).OrderBy(x => x.Version).Take(limit + 1).ToListAsync(ct);
+            var s = await db.Stops.AsNoTracking().Where(x => x.UserId == userId && x.Version > since).OrderBy(x => x.Version).Take(limit + 1).ToListAsync(ct);
+            var i = await db.ImportTemplates.AsNoTracking().Where(x => x.UserId == userId && x.Version > since).OrderBy(x => x.Version).Take(limit + 1).ToListAsync(ct);
+            var c = await db.VoiceClips.AsNoTracking().Where(x => x.UserId == userId && x.Version > since).OrderBy(x => x.Version).Take(limit + 1).ToListAsync(ct);
+            return (t, r, s, i, c);
+        }, ct);
 
         // One sequence numbers all tables, so merging by version and cutting at `limit` gives a page with no gaps.
         var merged = types.Cast<SyncEntity>().Concat(routes).Concat(stops).Concat(templates).Concat(clips).OrderBy(x => x.Version).ToList();
