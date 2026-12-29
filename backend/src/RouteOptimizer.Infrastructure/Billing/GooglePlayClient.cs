@@ -20,13 +20,18 @@ public sealed class GooglePlayOptions
     public string? NotificationSecret { get; set; }
 }
 
+/// <summary>The access token shared by all clients: a client is created for each request, a token lasts an hour.</summary>
+public sealed class GooglePlayToken
+{
+    internal readonly SemaphoreSlim Lock = new(1, 1);
+    internal string? Value;
+    internal DateTimeOffset Expires;
+}
+
 /// <summary>Google Play Developer API (subscriptionsv2) with a service-account token signed here (no Google SDK needed).</summary>
-public sealed class GooglePlayClient(HttpClient http, IOptions<GooglePlayOptions> options, IClock clock) : IGooglePlayClient
+public sealed class GooglePlayClient(HttpClient http, IOptions<GooglePlayOptions> options, IClock clock, GooglePlayToken token) : IGooglePlayClient
 {
     private readonly GooglePlayOptions _o = options.Value;
-    private string? _token;
-    private DateTimeOffset _tokenExpires;
-    private readonly SemaphoreSlim _lock = new(1, 1);
 
     public bool Configured => _o.AllowTestTokens || (!string.IsNullOrWhiteSpace(_o.ServiceAccountFile) && File.Exists(_o.ServiceAccountFile) && new FileInfo(_o.ServiceAccountFile).Length > 0);
 
@@ -79,10 +84,10 @@ public sealed class GooglePlayClient(HttpClient http, IOptions<GooglePlayOptions
 
     private async Task<string> AccessTokenAsync(CancellationToken ct)
     {
-        await _lock.WaitAsync(ct);
+        await token.Lock.WaitAsync(ct);
         try
         {
-            if (_token is not null && _tokenExpires > clock.Now.AddMinutes(5)) return _token;
+            if (token.Value is not null && token.Expires > clock.Now.AddMinutes(5)) return token.Value;
             using var key = JsonDocument.Parse(await File.ReadAllTextAsync(_o.ServiceAccountFile!, ct));
             var email = key.RootElement.GetProperty("client_email").GetString()!;
             var pem = key.RootElement.GetProperty("private_key").GetString()!;
@@ -101,10 +106,10 @@ public sealed class GooglePlayClient(HttpClient http, IOptions<GooglePlayOptions
             }), ct);
             res.EnsureSuccessStatusCode();
             using var doc = await res.Content.ReadFromJsonAsync<JsonDocument>(ct) ?? throw new JsonException("empty");
-            _token = doc.RootElement.GetProperty("access_token").GetString();
-            _tokenExpires = clock.Now.AddSeconds(doc.RootElement.GetProperty("expires_in").GetInt32());
-            return _token!;
+            token.Value = doc.RootElement.GetProperty("access_token").GetString();
+            token.Expires = clock.Now.AddSeconds(doc.RootElement.GetProperty("expires_in").GetInt32());
+            return token.Value!;
         }
-        finally { _lock.Release(); }
+        finally { token.Lock.Release(); }
     }
 }

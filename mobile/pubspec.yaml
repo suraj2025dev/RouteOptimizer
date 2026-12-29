@@ -1,5 +1,5 @@
 name: route_optimizer
-description: "A new Flutter project."
+description: "Route Optimizer: offline-first delivery route planner for Android."
 # The following line prevents the package from being accidentally published to
 # pub.dev using `flutter pub publish`. This is preferred for private packages.
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
@@ -16,7 +16,7 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 1.0.0+6
+version: 1.0.0+7
 
 environment:
   sdk: ^3.14.0
@@ -31,10 +31,6 @@ dependencies:
   flutter:
     sdk: flutter
   material_ui: ^1.1.0
-
-  # The following adds the Cupertino Icons font to your application.
-  # Use with the CupertinoIcons class for iOS style icons.
-  cupertino_icons: ^1.0.8
   flutter_riverpod: ^3.5.0
   drift: ^2.36.0
   drift_flutter: ^0.3.1
@@ -47,7 +43,6 @@ dependencies:
   go_router: ^18.2.1
   uuid: ^4.7.0
   intl: ^0.20.3
-  collection: ^1.19.1
   url_launcher: ^6.3.3
   meta: ^1.19.0
   file_picker: ^13.6.3

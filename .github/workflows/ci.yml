@@ -1,0 +1,73 @@
+# Runs every test on each pull request and on main: server, app, offline sync between two phones, and the smoke test.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:17
+        env: { POSTGRES_USER: ro, POSTGRES_PASSWORD: ro, POSTGRES_DB: ro }
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U ro" --health-interval 5s --health-retries 10
+    env:
+      FLUTTER_VERSION: 3.50.4
+      ROUTEOPT_TEST_PG: Host=localhost;Database=ro_test;Username=ro;Password=ro
+      ConnectionStrings__Db: Host=localhost;Database=ro;Username=ro;Password=ro
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with: { dotnet-version: 10.0.x }
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/flutter
+            ~/.pub-cache
+          key: flutter-${{ env.FLUTTER_VERSION }}-${{ hashFiles('mobile/pubspec.lock') }}
+      - name: Install Flutter
+        run: |
+          [ -d ~/flutter ] || git clone -q --depth 1 -b "$FLUTTER_VERSION" https://github.com/flutter/flutter ~/flutter
+          echo "$HOME/flutter/bin" >> "$GITHUB_PATH"
+
+      - name: Server tests
+        run: |
+          PGPASSWORD=ro createdb -h localhost -U ro ro_test
+          dotnet test backend/RouteOptimizer.slnx
+
+      - name: App code
+        working-directory: mobile
+        run: |
+          flutter pub get
+          dart run build_runner build
+          flutter analyze
+
+      - name: Start the server
+        env: { ASPNETCORE_ENVIRONMENT: Development, ASPNETCORE_URLS: "http://localhost:5080", RateLimits__AuthPerFiveMinutes: 1000 }
+        run: |
+          dotnet run --project backend/src/RouteOptimizer.Api --no-launch-profile > server.log 2>&1 &
+          curl -sf --retry 60 --retry-delay 1 --retry-all-errors http://localhost:5080/health
+
+      - name: Smoke test
+        run: python3 deploy/smoke_test.py
+
+      - name: App tests, with two-phone sync
+        working-directory: mobile
+        env: { API_BASE_URL: "http://localhost:5080" }
+        run: flutter test
+
+      - name: Server log
+        if: failure()
+        run: tail -100 server.log || true

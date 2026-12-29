@@ -1,5 +1,6 @@
 // The server can end a sign-in (phone limit, password reset). Work that was not uploaded yet must survive that.
 import 'dart:convert';
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
@@ -40,6 +41,7 @@ void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
 
   late AppDatabase db;
+  late Directory dir;
   late ProviderContainer app;
 
   /// Starts the app with what is in the phone's secure storage.
@@ -49,10 +51,14 @@ void main() {
     app = ProviderContainer(overrides: [
       databaseProvider.overrideWithValue(db),
       tokenStoreProvider.overrideWithValue(tokens),
+      documentsDirProvider.overrideWithValue(() async => dir),
       apiProvider.overrideWith((ref) => ApiClient(tokens, dio: Dio(BaseOptions(baseUrl: 'http://test'))..httpClientAdapter = FakeServer())
         ..onSignedOut = () => ref.read(sessionProvider.notifier).signedOutByServer()),
     ]);
   }
+
+  /// The names of the folders with the driver's photos and recordings, and one that is not the driver's.
+  List<String> folders() => [for (final d in dir.listSync()) d.uri.pathSegments[d.uri.pathSegments.length - 2]]..sort();
 
   Future<int> unsent() async => (await db.select(db.outbox).get()).length;
   Future<int> stops() async => (await db.select(db.stops).get()).length;
@@ -60,6 +66,10 @@ void main() {
   setUp(() async {
     FlutterSecureStorage.setMockInitialValues({});
     db = AppDatabase(NativeDatabase.memory());
+    dir = await Directory.systemTemp.createTemp('sign_in_test');
+    for (final f in ['pod/photo.jpg', 'voice/clip.m4a', 'other/keep.txt']) {
+      await (await File('${dir.path}/$f').create(recursive: true)).writeAsString('x');
+    }
     await TokenStore().saveSession(session('sita', 'old'));
     await start();
     await app.read(localStoreProvider).upsert(Entities.stop, 's1', {'routeId': 'r1', 'status': 'delivered'});
@@ -71,11 +81,13 @@ void main() {
   tearDown(() async {
     app.dispose();
     await db.close();
+    await dir.delete(recursive: true);
   });
 
   test('the same driver keeps unsent deliveries', () async {
     await app.read(sessionProvider.notifier).login('sita@example.com', 'password123');
     expect((await unsent(), await stops()), (1, 1));
+    expect(folders(), ['other', 'pod', 'voice']);
   });
 
   test('the same driver keeps them after the app was restarted', () async {
@@ -88,11 +100,13 @@ void main() {
   test('another driver does not see them', () async {
     await app.read(sessionProvider.notifier).login('hari@example.com', 'password123');
     expect((await unsent(), await stops()), (0, 0));
+    expect(folders(), ['other']);
   });
 
   test('signing out on the phone still clears everything', () async {
     await app.read(sessionProvider.notifier).login('sita@example.com', 'password123');
     await app.read(sessionProvider.notifier).logout();
     expect((await unsent(), await stops()), (0, 0));
+    expect(folders(), ['other']);
   });
 }

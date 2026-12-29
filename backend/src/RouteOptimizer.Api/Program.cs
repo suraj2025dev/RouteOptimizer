@@ -43,12 +43,17 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJw
 builder.Services.AddAuthorization();
 
 var authPerFiveMinutes = builder.Configuration.GetValue("RateLimits:AuthPerFiveMinutes", 20);
+var refreshPerFiveMinutes = builder.Configuration.GetValue("RateLimits:RefreshPerFiveMinutes", 600);
 builder.Services.AddRateLimiter(o =>
 {
     o.RejectionStatusCode = 429;
     static string Ip(HttpContext c) => c.Connection.RemoteIpAddress?.ToString() ?? "unknown";
     o.AddPolicy("auth", c => RateLimitPartition.GetSlidingWindowLimiter(Ip(c), _ => new SlidingWindowRateLimiterOptions
         { PermitLimit = authPerFiveMinutes, Window = TimeSpan.FromMinutes(5), SegmentsPerWindow = 5 }));
+    // Phones renew their sign-in by themselves, and many can share one address (a depot's Wi-Fi, a mobile network), so
+    // renewals must not use up the tries for signing in. The tokens are random and far too long to guess.
+    o.AddPolicy("refresh", c => RateLimitPartition.GetSlidingWindowLimiter(Ip(c), _ => new SlidingWindowRateLimiterOptions
+        { PermitLimit = refreshPerFiveMinutes, Window = TimeSpan.FromMinutes(5), SegmentsPerWindow = 5 }));
     o.AddPolicy("geocode", c => RateLimitPartition.GetTokenBucketLimiter(c.User.FindFirstValue("sub") ?? Ip(c), _ => new TokenBucketRateLimiterOptions
         { TokenLimit = 30, TokensPerPeriod = 5, ReplenishmentPeriod = TimeSpan.FromSeconds(1) }));
     // Optimising is CPU-heavy: a few per minute per driver is plenty.

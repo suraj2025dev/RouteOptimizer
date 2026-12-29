@@ -55,7 +55,15 @@ public sealed class AuthService(IAppDb db, IPasswordHasher hasher, IAccessTokenI
             return Task.FromResult(0);
         }, ct);
 
-        await email.SendAsync(user.Email, "Confirm your e-mail", $"Your confirmation code is {code}. It expires in 30 minutes.", ct);
+        try
+        {
+            await email.SendAsync(user.Email, "Confirm your e-mail", $"Your confirmation code is {code}. It expires in 30 minutes.", ct);
+        }
+        catch (AppError)
+        {
+            // The account exists by now, so failing here would leave the driver with "already exists" on the next try.
+            // They are signed in and can ask for a new code in Settings.
+        }
         return await IssueAsync(user, req.DeviceName, Guid.CreateVersion7(), ct);
     }
 

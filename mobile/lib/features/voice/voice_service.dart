@@ -3,7 +3,6 @@ import 'dart:io';
 
 import 'package:drift/drift.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:path_provider/path_provider.dart';
 import 'package:record/record.dart';
 
 import '../../core/address/address.dart';
@@ -54,7 +53,7 @@ class VoiceService {
   Future<bool> start() async {
     if (isRecording) return true;
     if (!await _recorder.hasPermission()) return false;
-    final dir = Directory('${(await getApplicationDocumentsDirectory()).path}/voice');
+    final dir = Directory('${(await ref.read(documentsDirProvider)()).path}/voice');
     await dir.create(recursive: true);
     final id = newId();
     // Mono AAC at 16 kHz: small files (about 0.2 MB a minute) and all Whisper needs.
