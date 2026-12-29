@@ -16,6 +16,7 @@ import '../../data/queries.dart';
 import '../../providers.dart';
 import '../../widgets/common.dart';
 import '../map/map_config.dart';
+import 'follow_camera.dart';
 import 'handoff.dart';
 import 'nav_logic.dart';
 import '../../core/location.dart';
@@ -33,6 +34,7 @@ class NavigationScreen extends ConsumerStatefulWidget {
 class _NavigationScreenState extends ConsumerState<NavigationScreen> {
   final _tts = FlutterTts();
   MapLibreMapController? _map;
+  bool _styleReady = false;
   Line? _line;
   StreamSubscription<Position>? _gps;
   Directions? _dir;
@@ -45,6 +47,9 @@ class _NavigationScreenState extends ConsumerState<NavigationScreen> {
   final _said = <int>{};
   bool _dimmed = false;
   DateTime _lastCamera = DateTime(2000);
+  final _camera = FollowCamera();
+  Timer? _settle;
+  Position? _lastFix;
 
   DrivePrefs get _prefs => ref.read(drivePrefsProvider).value ?? const DrivePrefs();
 
@@ -59,6 +64,7 @@ class _NavigationScreenState extends ConsumerState<NavigationScreen> {
   @override
   void dispose() {
     _gps?.cancel();
+    _settle?.cancel();
     unawaited(_tts.stop());
     unawaited(WakelockPlus.disable());
     unawaited(ScreenBrightness.instance.resetApplicationScreenBrightness().catchError((_) {}));
@@ -122,7 +128,7 @@ class _NavigationScreenState extends ConsumerState<NavigationScreen> {
 
   Future<void> _drawLine() async {
     final map = _map, d = _dir;
-    if (map == null || d == null) return;
+    if (map == null || d == null || !_styleReady) return; // drawn once the map has loaded
     if (_line != null) await map.removeLine(_line!);
     _line = await map.addLine(LineOptions(
       geometry: [for (final p in d.shape) LatLng(p.$1, p.$2)],
@@ -133,6 +139,7 @@ class _NavigationScreenState extends ConsumerState<NavigationScreen> {
   }
 
   void _onFix(Position p) {
+    _lastFix = p;
     final d = _dir;
     if (d == null || !mounted) return;
     final s = NavMath.locate(d, p.latitude, p.longitude, fromSegment: _state?.segment ?? 0);
@@ -182,17 +189,44 @@ class _NavigationScreenState extends ConsumerState<NavigationScreen> {
 
   void _follow(Position p) {
     final map = _map;
-    if (map == null) return;
+    if (map == null || !_camera.canFollow) return;
     // Battery saver moves the camera at most every 5 s.
     final gap = _prefs.batterySaver ? const Duration(seconds: 5) : const Duration(milliseconds: 900);
     if (DateTime.now().difference(_lastCamera) < gap) return;
     _lastCamera = DateTime.now();
     unawaited(map.animateCamera(CameraUpdate.newCameraPosition(CameraPosition(
       target: LatLng(p.latitude, p.longitude),
-      zoom: p.speed > 16 ? 15.5 : 16.5,
+      zoom: _camera.zoomFor(p.speed),
       bearing: p.heading >= 0 ? p.heading : 0,
       tilt: 45,
     ))));
+  }
+
+  void _touchDown(PointerDownEvent e) {
+    _settle?.cancel();
+    _camera.down(e.pointer, e.localPosition, _map?.cameraPosition?.zoom);
+  }
+
+  void _touchUp(PointerEvent e) {
+    _camera.up(e.pointer);
+    if (_camera.touching) return;
+    // Leaves time for a second tap, and for the glide after a flick to start.
+    _settle?.cancel();
+    _settle = Timer(const Duration(milliseconds: 400), _settled);
+  }
+
+  /// Called after the fingers are off, and again when a glide ends.
+  void _settled() {
+    final map = _map;
+    if (!mounted || map == null || !_camera.handled || _camera.touching || (_settle?.isActive ?? false) || map.isCameraMoving) return;
+    setState(() => _camera.settled(map.cameraPosition?.zoom));
+  }
+
+  void _recentre() {
+    setState(_camera.recentre);
+    _lastCamera = DateTime(2000);
+    final p = _lastFix;
+    if (p != null) _follow(p);
   }
 
   /// Battery saver dims the screen while the next turn is more than 800 m away and brightens it near turns.
@@ -241,14 +275,25 @@ class _NavigationScreenState extends ConsumerState<NavigationScreen> {
     final stop = widget.stop;
     return Scaffold(
       body: Stack(children: [
-        MapLibreMap(
-          styleString: config.styleFor(Theme.of(context).brightness),
-          initialCameraPosition: CameraPosition(target: LatLng(stop.lat!, stop.lng!), zoom: 15),
-          myLocationEnabled: true,
-          myLocationRenderMode: MyLocationRenderMode.gps,
-          compassEnabled: false,
-          onMapCreated: (c) => _map = c,
-          onStyleLoadedCallback: () => unawaited(_drawLine()),
+        Listener(
+          onPointerDown: _touchDown,
+          onPointerMove: (e) => _camera.move(e.pointer, e.localPosition),
+          onPointerUp: _touchUp,
+          onPointerCancel: _touchUp,
+          child: MapLibreMap(
+            styleString: config.styleFor(Theme.of(context).brightness),
+            initialCameraPosition: CameraPosition(target: LatLng(stop.lat!, stop.lng!), zoom: 15),
+            myLocationEnabled: true,
+            myLocationRenderMode: MyLocationRenderMode.gps,
+            compassEnabled: false,
+            trackCameraPosition: true,
+            onCameraIdle: _settled,
+            onMapCreated: (c) => _map = c,
+            onStyleLoadedCallback: () {
+              _styleReady = true;
+              unawaited(_drawLine());
+            },
+          ),
         ),
         SafeArea(
           child: Column(children: [
@@ -287,6 +332,14 @@ class _NavigationScreenState extends ConsumerState<NavigationScreen> {
             ),
             if (_rerouting) const Chip(avatar: Icon(Icons.alt_route, size: 18), label: Text('Re-routing…')),
             const Spacer(),
+            if (_camera.changed)
+              Align(
+                alignment: Alignment.centerRight,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  child: FilledButton.icon(onPressed: _recentre, icon: const Icon(Icons.my_location), label: const Text('Re-centre')),
+                ),
+              ),
             Card(
               margin: const EdgeInsets.all(12),
               child: Padding(
