@@ -25,10 +25,12 @@ class Planner {
   LocalStore get _store => ref.read(localStoreProvider);
 
   /// Seconds since midnight the route starts: its planned start time, now (if it is today's route), or 08:00.
-  static int startSecondsOf(RouteRow r, {DateTime? now}) {
-    if (r.startTime != null) return int.parse(r.startTime!.substring(0, 2)) * 3600 + int.parse(r.startTime!.substring(3, 5)) * 60;
+  /// While [driving], the rest of the route starts now, whatever was planned (unless the route is for a later day).
+  static int startSecondsOf(RouteRow r, {bool driving = false, DateTime? now}) {
     final n = now ?? DateTime.now();
     final today = '${n.year.toString().padLeft(4, '0')}-${n.month.toString().padLeft(2, '0')}-${n.day.toString().padLeft(2, '0')}';
+    if (driving && r.routeDate.compareTo(today) <= 0) return n.hour * 3600 + n.minute * 60;
+    if (r.startTime != null) return int.parse(r.startTime!.substring(0, 2)) * 3600 + int.parse(r.startTime!.substring(3, 5)) * 60;
     if (r.routeDate == today) return n.hour * 3600 + n.minute * 60;
     return 8 * 3600;
   }
@@ -46,8 +48,8 @@ class Planner {
     }
   }
 
-  /// With [fromHere], plans the remaining stops from the phone's position now (mid-shift re-optimise), whatever the
-  /// route's start setting.
+  /// With [fromHere], plans the remaining stops from the phone's position and the time now (mid-shift re-optimise), whatever the
+  /// route's start settings.
   Future<OptimizeOutcome> optimize(RouteRow route, List<StopRow> stops, {bool fromHere = false}) async {
     final country = ref.read(sessionProvider)?.countryCode ?? 'NP';
     final pending = stops.where((s) => s.status == 'pending').toList();
@@ -59,7 +61,7 @@ class Planner {
       'start': {'lat': start.lat, 'lng': start.lng},
       'endMode': route.endMode,
       if (route.endMode == 'address' && route.endLat != null) 'end': {'lat': route.endLat, 'lng': route.endLng},
-      'startSeconds': startSecondsOf(route),
+      'startSeconds': startSecondsOf(route, driving: fromHere),
       'defaultDwellSeconds': route.defaultDwellSeconds,
       'stops': [
         for (final s in located)

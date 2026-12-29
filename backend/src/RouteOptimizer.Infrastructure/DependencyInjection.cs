@@ -64,6 +64,7 @@ public static class DependencyInjection
         services.Configure<RouteOptimizer.Infrastructure.Billing.GooglePlayOptions>(config.GetSection("Billing:GooglePlay"));
         if (!development && config.GetValue<bool>("Billing:GooglePlay:AllowTestTokens"))
             throw new InvalidOperationException("Billing:GooglePlay:AllowTestTokens is for Development only (it unlocks paid plans for free).");
+        services.AddSingleton<RouteOptimizer.Infrastructure.Billing.GooglePlayToken>();
         services.AddHttpClient<RouteOptimizer.Application.Billing.IGooglePlayClient, RouteOptimizer.Infrastructure.Billing.GooglePlayClient>();
         services.AddScoped<RouteOptimizer.Application.Billing.PlanService>();
         services.AddScoped<RouteOptimizer.Application.Transfers.IStopQuota>(sp => sp.GetRequiredService<RouteOptimizer.Application.Billing.PlanService>());

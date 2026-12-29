@@ -10,7 +10,8 @@ public static class AuthEndpoints
         var g = app.MapGroup("/v1/auth").RequireRateLimiting("auth");
         g.MapPost("/register", async (RegisterRequest req, AuthService s, CancellationToken ct) => Results.Ok(await s.RegisterAsync(req, ct)));
         g.MapPost("/login", async (LoginRequest req, AuthService s, CancellationToken ct) => Results.Ok(await s.LoginAsync(req, ct)));
-        g.MapPost("/refresh", async (RefreshRequest req, AuthService s, CancellationToken ct) => Results.Ok(await s.RefreshAsync(req, ct)));
+        g.MapPost("/refresh", async (RefreshRequest req, AuthService s, CancellationToken ct) => Results.Ok(await s.RefreshAsync(req, ct)))
+            .RequireRateLimiting("refresh"); // instead of the group's limit
         g.MapPost("/logout", async (RefreshRequest req, AuthService s, CancellationToken ct) => { await s.LogoutAsync(req, ct); return Results.NoContent(); });
         g.MapPost("/forgot-password", async (ForgotPasswordRequest req, AuthService s, CancellationToken ct) => { await s.ForgotPasswordAsync(req, ct); return Results.NoContent(); });
         g.MapPost("/reset-password", async (ResetPasswordRequest req, AuthService s, CancellationToken ct) => { await s.ResetPasswordAsync(req, ct); return Results.NoContent(); });

@@ -107,15 +107,17 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
         }
     }
 
-    public async Task<T> InUserWriteAsync<T>(Guid userId, Func<Task<T>> work, CancellationToken ct = default)
+    public async Task<T> InUsersWriteAsync<T>(Guid[] userIds, Func<Task<T>> work, CancellationToken ct = default)
     {
         if (Database.CurrentTransaction is not null) throw new InvalidOperationException("Nested user write.");
         var strategy = Database.CreateExecutionStrategy();
         return await strategy.ExecuteAsync(async () =>
         {
             await using var tx = await Database.BeginTransactionAsync(ct);
-            // Transaction-scoped lock on the user: released by commit/rollback.
-            await Database.ExecuteSqlRawAsync("SELECT pg_advisory_xact_lock(hashtextextended({0}, 0))", [userId.ToString()], ct);
+            // Transaction-scoped lock on each user: released by commit/rollback. Always in the same order, so two
+            // drivers handing stops to each other at the same moment cannot block each other for good.
+            foreach (var id in userIds.Distinct().Order())
+                await Database.ExecuteSqlRawAsync("SELECT pg_advisory_xact_lock(hashtextextended({0}, 0))", [id.ToString()], ct);
             var result = await work();
             await SaveChangesAsync(ct);
             await tx.CommitAsync(ct);

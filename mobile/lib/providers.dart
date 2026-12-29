@@ -1,9 +1,11 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:geolocator/geolocator.dart';
+import 'package:path_provider/path_provider.dart';
 
 import 'core/api/api_client.dart';
 import 'core/auth/token_store.dart';
@@ -17,6 +19,9 @@ import 'core/location.dart';
 /// Overridden in main() with the opened instances.
 final databaseProvider = Provider<AppDatabase>((ref) => throw UnimplementedError());
 final tokenStoreProvider = Provider<TokenStore>((ref) => throw UnimplementedError());
+
+/// The app's private folder, which holds proof photos ("pod") and recordings ("voice").
+final documentsDirProvider = Provider<Future<Directory> Function()>((_) => getApplicationDocumentsDirectory);
 
 final apiProvider = Provider<ApiClient>((ref) {
   final api = ApiClient(ref.watch(tokenStoreProvider));
@@ -66,7 +71,7 @@ class SessionNotifier extends Notifier<Profile?> {
     // the sign-in, it can include deliveries that were never uploaded.
     final previous = _tokens.profile?.id ?? _tokens.lastDriverId;
     final next = (res['profile'] as Map<String, dynamic>)['id'] as String;
-    if (previous != next) await ref.read(databaseProvider).wipe();
+    if (previous != next) await _wipePhone();
     await _tokens.saveSession(res);
     state = _tokens.profile;
     unawaited(ref.read(syncEngineProvider).syncNow().catchError((_) {}));
@@ -108,7 +113,7 @@ class SessionNotifier extends Notifier<Profile?> {
       }
     }
     await _tokens.clear();
-    await ref.read(databaseProvider).wipe();
+    await _wipePhone();
     state = null;
   }
 
@@ -116,11 +121,24 @@ class SessionNotifier extends Notifier<Profile?> {
   Future<void> deleteAccount(String password) async {
     await _api.post('/v1/me/delete', body: {'password': password});
     await _tokens.clear();
-    await ref.read(databaseProvider).wipe();
+    await _wipePhone();
     state = null;
   }
 
   void signedOutByServer() => state = null;
+
+  /// Removes everything of the driver from this phone: the database, proof photos, signatures and recordings.
+  Future<void> _wipePhone() async {
+    await ref.read(databaseProvider).wipe();
+    for (final name in ['pod', 'voice']) {
+      try {
+        final dir = Directory('${(await ref.read(documentsDirProvider)()).path}/$name');
+        if (dir.existsSync()) await dir.delete(recursive: true);
+      } catch (_) {
+        // A file that cannot be deleted must not keep the driver from signing out.
+      }
+    }
+  }
 }
 
 final sessionProvider = NotifierProvider<SessionNotifier, Profile?>(SessionNotifier.new);

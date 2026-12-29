@@ -106,7 +106,7 @@ class _DriveScreenState extends ConsumerState<DriveScreen> {
         : TimelineCalculator.compute(
             route: route,
             stops: pending,
-            startSeconds: Planner.startSecondsOf(route),
+            startSeconds: Planner.startSecondsOf(route, driving: true),
             startLat: pos?.lat,
             startLng: pos?.lng,
             countryCode: country,

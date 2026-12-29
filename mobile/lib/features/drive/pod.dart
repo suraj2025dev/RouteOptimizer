@@ -9,7 +9,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:path_provider/path_provider.dart';
 
 import '../../core/api/api_client.dart';
 import '../../core/ids.dart';
@@ -38,10 +37,15 @@ class PodService {
   final Ref ref;
   bool _uploading = false;
 
+  /// When the server last refused a file, for example because its stop was deleted. Sending the photo again every
+  /// minute would only use up the driver's data, but the stop can still turn up, so it is tried again later.
+  final _refused = <String, DateTime>{};
+  static const _retryRefusedAfter = Duration(hours: 1);
+
   AppDatabase get _db => ref.read(databaseProvider);
 
   Future<Directory> _dir() async {
-    final d = Directory('${(await getApplicationDocumentsDirectory()).path}/pod');
+    final d = Directory('${(await ref.read(documentsDirProvider)()).path}/pod');
     await d.create(recursive: true);
     return d;
   }
@@ -106,7 +110,10 @@ class PodService {
     if (_uploading) return;
     _uploading = true;
     try {
-      final waiting = await (_db.select(_db.podFiles)..where((t) => t.uploaded.equals(false))).get();
+      final now = DateTime.now();
+      final waiting = (await (_db.select(_db.podFiles)..where((t) => t.uploaded.equals(false))).get())
+          .where((f) => _refused[f.id] == null || now.difference(_refused[f.id]!) >= _retryRefusedAfter)
+          .toList();
       if (waiting.isEmpty) return;
       // The stop must reach the server before its files.
       await ref.read(syncEngineProvider).syncNow().catchError((_) {});
@@ -118,8 +125,11 @@ class PodService {
           await (_db.update(_db.podFiles)..where((t) => t.id.equals(f.id))).write(const PodFilesCompanion(uploaded: Value(true)));
         } on OfflineException {
           return;
+        } on ApiException catch (e) {
+          // 400, 404: this file is the problem. Anything else (sign-in, server trouble) can pass, so try again soon.
+          if (e.status == 400 || e.status == 404) _refused[f.id] = now;
         } catch (_) {
-          // E.g. the stop was deleted; try the others.
+          // Try the others.
         }
       }
     } finally {

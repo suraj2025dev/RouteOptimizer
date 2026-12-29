@@ -23,7 +23,8 @@ public sealed record StopCopy(
 /// <summary>
 /// Driver-to-driver offloading. The sender's pending stops are copied into a one-time code (shown as a QR code or
 /// sent as a link). When the receiver accepts, copies are added to one of their routes and the sender's originals
-/// are removed, so a parcel is never on two routes. A code works once and for 48 hours.
+/// are removed, so a parcel is never on two routes. Stops the sender has delivered, deleted or handed to someone else
+/// in the meantime are left out. A code works once and for 48 hours.
 /// </summary>
 public sealed class TransferService(IAppDb db, IClock clock, IStopQuota quota)
 {
@@ -75,11 +76,22 @@ public sealed class TransferService(IAppDb db, IClock clock, IStopQuota quota)
         return t;
     }
 
+    /// <summary>The sender's stops of this transfer that can still change hands, each with its copy, in the sender's order.</summary>
+    private async Task<List<(Stop Original, StopCopy Copy)>> AvailableAsync(Transfer t, CancellationToken ct)
+    {
+        var copies = JsonSerializer.Deserialize<List<StopCopy>>(t.Payload, Json)!; // same order as StopIds
+        var originals = await db.Stops.Where(s => t.StopIds.Contains(s.Id) && s.UserId == t.FromUserId && !s.Deleted && s.Status == StopStatuses.Pending)
+            .ToDictionaryAsync(s => s.Id, ct);
+        var available = t.StopIds.Zip(copies).Where(x => originals.ContainsKey(x.First)).Select(x => (originals[x.First], x.Second)).ToList();
+        if (available.Count == 0) throw AppError.Conflict("transfer_gone", "These stops were already delivered, deleted or given to another driver.");
+        return available;
+    }
+
     public async Task<TransferPreview> PreviewAsync(Guid userId, string code, CancellationToken ct)
     {
         var t = await OpenAsync(userId, code, ct);
         var from = await db.Users.AsNoTracking().Where(u => u.Id == t.FromUserId).Select(u => u.DisplayName).FirstOrDefaultAsync(ct);
-        var copies = JsonSerializer.Deserialize<List<StopCopy>>(t.Payload, Json)!;
+        var copies = (await AvailableAsync(t, ct)).Select(x => x.Copy).ToList();
         return new TransferPreview(t.Code, string.IsNullOrWhiteSpace(from) ? "Another driver" : from, copies.Count, t.Note, t.ExpiresAt,
             copies.Take(50).Select(c => AddressFormatter.SingleLine(c.Address)).ToList());
     }
@@ -87,11 +99,11 @@ public sealed class TransferService(IAppDb db, IClock clock, IStopQuota quota)
     public async Task<TransferAccepted> AcceptAsync(Guid userId, string code, AcceptTransferRequest req, CancellationToken ct)
     {
         var t = await OpenAsync(userId, code, ct);
-        var copies = JsonSerializer.Deserialize<List<StopCopy>>(t.Payload, Json)!;
         var now = clock.Now;
 
-        var routeId = await db.InUserWriteAsync(userId, async () =>
+        return await db.InUsersWriteAsync([userId, t.FromUserId], async () =>
         {
+            var available = await AvailableAsync(t, ct);
             Route route;
             if (req.RouteId is Guid rid)
             {
@@ -106,8 +118,8 @@ public sealed class TransferService(IAppDb db, IClock clock, IStopQuota quota)
                 db.Routes.Add(route);
             }
             var existing = await db.Stops.Where(s => s.RouteId == route.Id && !s.Deleted).Select(s => (int?)s.Sequence).ToListAsync(ct);
-            if (existing.Count + copies.Count > SyncService.MaxStopsPerRoute) throw AppError.Validation("That route would have too many stops.");
-            await quota.RequireRoomAsync(userId, existing.Count, copies.Count, ct);
+            if (existing.Count + available.Count > SyncService.MaxStopsPerRoute) throw AppError.Validation("That route would have too many stops.");
+            await quota.RequireRoomAsync(userId, existing.Count, available.Count, ct);
 
             // Claim the code; a second phone accepting at the same moment gets 0 rows and stops here.
             var claimed = await db.Transfers.Where(x => x.Id == t.Id && x.AcceptedBy == null)
@@ -115,8 +127,9 @@ public sealed class TransferService(IAppDb db, IClock clock, IStopQuota quota)
             if (claimed == 0) throw AppError.Conflict("transfer_used", "These stops were already received.");
 
             var seq = (existing.Max() ?? -1) + 1;
-            foreach (var c in copies)
+            foreach (var (original, c) in available)
             {
+                (original.Deleted, original.UpdatedAt) = (true, now); // it leaves the sender's route
                 db.Stops.Add(new Stop
                 {
                     Id = Guid.NewGuid(), UserId = userId, RouteId = route.Id, Sequence = seq++, Address = c.Address, Lat = c.Lat, Lng = c.Lng,
@@ -127,18 +140,8 @@ public sealed class TransferService(IAppDb db, IClock clock, IStopQuota quota)
                 });
             }
             if (route.OrderMode == "optimized") { route.OrderMode = "manual"; route.UpdatedAt = now; }
-            return route.Id;
+            return new TransferAccepted(route.Id, available.Count);
         }, ct);
-
-        // The sender's originals leave their route (those still pending: one delivered meanwhile stays).
-        await db.InUserWriteAsync(t.FromUserId, async () =>
-        {
-            var originals = await db.Stops.Where(s => t.StopIds.Contains(s.Id) && s.UserId == t.FromUserId && !s.Deleted && s.Status == StopStatuses.Pending).ToListAsync(ct);
-            foreach (var s in originals) { s.Deleted = true; s.UpdatedAt = now; }
-            return originals.Count;
-        }, ct);
-
-        return new TransferAccepted(routeId, copies.Count);
     }
 }
 

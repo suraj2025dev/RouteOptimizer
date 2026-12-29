@@ -51,7 +51,7 @@ services:
   # Address search (Photon, OpenStreetMap). Each downloads its country's ready-made index on first start
   # (Nepal: small; Australia: a few GB) and refreshes it daily.
   photon-np:
-    image: rtuszik/photon-docker:latest
+    image: rtuszik/photon-docker:2.5.0
     restart: unless-stopped
     # No ready-made Nepal index exists, so the index is built once by deploy/import-photon-country.sh (Nepal only,
     # cut from the Asia dump). With an index present this container just serves it and never downloads.
@@ -59,7 +59,7 @@ services:
     volumes: [photon_np:/photon/data]
 
   photon-au:
-    image: rtuszik/photon-docker:latest
+    image: rtuszik/photon-docker:2.5.0
     restart: unless-stopped
     # Downloads the ready-made Australia and Oceania index (about 3 GB) on first start and refreshes it monthly.
     environment: { REGION: australia-oceania, UPDATE_STRATEGY: PARALLEL, UPDATE_INTERVAL: 30d }
@@ -70,22 +70,33 @@ services:
   # uses straight-line estimates and says so.
   # build_admins: country borders tell Valhalla which side of the road to drive on (Nepal and Australia drive on
   # the left). Without them it assumes the right, and U-turns, kerb-side arrival and lane hints come out wrong.
+  # entrypoint: the image used before (nilsnolde/docker-valhalla) kept the borders in admin_data/. Without the copy,
+  # this one does not find them and builds all roads again, which needs far more memory than serving them.
+  # use_default_speeds_config must stay False for the same reason: turning it on builds all roads again.
   valhalla-np:
-    image: ghcr.io/nilsnolde/docker-valhalla/valhalla:latest
+    image: ghcr.io/valhalla/valhalla-scripted:3.9.3
     restart: unless-stopped
-    environment: { tile_urls: "https://download.geofabrik.de/asia/nepal-latest.osm.pbf", serve_tiles: "True", build_admins: "True", build_time_zones: "False", build_elevation: "False" }
+    entrypoint: &valhalla_start
+      - /bin/sh
+      - -c
+      - |
+        cd /custom_files
+        if [ -f admin_data/admins.sqlite ] && [ ! -f admins.sqlite ]; then cp admin_data/admins.sqlite admins.sqlite; fi
+        exec /valhalla/scripts/docker-entrypoint.sh build_tiles
+    environment: { tile_urls: "https://download.geofabrik.de/asia/nepal-latest.osm.pbf", serve_tiles: "True", build_admins: "True", build_time_zones: "False", build_elevation: "False", use_default_speeds_config: "False" }
     volumes: [valhalla_np:/custom_files]
 
   valhalla-au:
-    image: ghcr.io/nilsnolde/docker-valhalla/valhalla:latest
+    image: ghcr.io/valhalla/valhalla-scripted:3.9.3
     restart: unless-stopped
-    environment: { tile_urls: "https://download.geofabrik.de/australia-oceania/australia-latest.osm.pbf", serve_tiles: "True", build_admins: "True", build_time_zones: "False", build_elevation: "False" }
+    entrypoint: *valhalla_start
+    environment: { tile_urls: "https://download.geofabrik.de/australia-oceania/australia-latest.osm.pbf", serve_tiles: "True", build_admins: "True", build_time_zones: "False", build_elevation: "False", use_default_speeds_config: "False" }
     volumes: [valhalla_au:/custom_files]
 
   # Voice-to-text (Speaches: faster-whisper with an OpenAI-style API), CPU only. After the first start, download
   # the model once:  docker compose exec whisper curl -X POST localhost:8000/v1/models/Systran/faster-whisper-small
   whisper:
-    image: ghcr.io/speaches-ai/speaches:latest-cpu
+    image: ghcr.io/speaches-ai/speaches:0.8.3-cpu
     restart: unless-stopped
     volumes: [whisper_models:/home/ubuntu/.cache/huggingface/hub]
 

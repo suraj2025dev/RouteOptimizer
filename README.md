@@ -33,6 +33,7 @@ A VPS with **8 GB RAM and 60 GB disk** fits Photon and Valhalla for both countri
 ```
 backend/     ASP.NET Core 10: Domain / Application / Infrastructure / Api / Tests. SQL migrations in Infrastructure/Persistence/Migrations
 mobile/      Flutter app (Android): lib/{core,data,sync,features,widgets}, tests in test/
+.github/     ci.yml: runs every test on each pull request and on main
 contracts/   address-format-vectors.json: address formatting cases the server tests and the app tests must both pass
 deploy/      Dockerfile, docker-compose.yml (API, PostgreSQL, Caddy HTTPS, Photon NP + AU), secrets script, smoke_test.py
 ```
@@ -44,7 +45,7 @@ Needs the .NET 10 SDK and PostgreSQL 16 or newer.
 ```bash
 createuser -s ro; createdb -O ro ro      # or any database; set ConnectionStrings__Db
 ASPNETCORE_ENVIRONMENT=Development ASPNETCORE_URLS=http://localhost:5080 dotnet run --project backend/src/RouteOptimizer.Api
-python3 deploy/smoke_test.py             # 71 end-to-end checks (BASE_URL=... for another server)
+python3 deploy/smoke_test.py             # end-to-end checks (BASE_URL=... for another server)
 dotnet test backend/RouteOptimizer.slnx  # unit tests
 ROUTEOPT_TEST_PG='Host=localhost;Database=ro_test;Username=ro;Password=ro' dotnet test backend/RouteOptimizer.slnx   # + database concurrency test (THROW-AWAY database)
 ```
@@ -171,10 +172,10 @@ and vibrates when the connection drops or comes back.
 - Voice-to-text on a CPU takes roughly a quarter of the recording's length with the small model.
 
 
-- The map needs a connection the first time an area is viewed (MapLibre caches what was seen). Downloadable offline map packs come with navigation in milestone 3.
+- The map needs a connection the first time an area is viewed (MapLibre caches what was seen).
 - Search needs a connection. Offline, the driver can type an address (saved without a position) and set its location on the cached map from the stop itself.
 - Nepal: few houses are numbered in OpenStreetMap, so most searches match a street or area. Those stops are marked **Confirm location** and the driver sets the pin.
-- Accounts: e-mail confirmation is asked but not required yet; it becomes required for the free trial in milestone 3. Account deletion arrives with the store work in milestone 4.
+- Accounts: e-mail confirmation is asked but not required.
 
 ## Release to Google Play (milestone 4)
 

@@ -29,7 +29,10 @@ public interface IAppDb
     /// Every change to a user's synced rows goes through here, so their versions are committed in order and a
     /// phone that pulls "after version N" can never miss a row committed late with a smaller version.
     /// </summary>
-    Task<T> InUserWriteAsync<T>(Guid userId, Func<Task<T>> work, CancellationToken ct = default);
+    Task<T> InUserWriteAsync<T>(Guid userId, Func<Task<T>> work, CancellationToken ct = default) => InUsersWriteAsync([userId], work, ct);
+
+    /// <summary>The same for a change to several users' rows: all of it is saved, or none.</summary>
+    Task<T> InUsersWriteAsync<T>(Guid[] userIds, Func<Task<T>> work, CancellationToken ct = default);
 
     /// <summary>Runs <paramref name="work"/> so that all its queries see the database as it was at the first one.</summary>
     Task<T> InSnapshotAsync<T>(Func<Task<T>> work, CancellationToken ct = default);
